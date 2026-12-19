@@ -7,15 +7,27 @@
           مدیریت خرید/فروش قسطی وسایل (یخچال، اجاق)، قرض بین موکب‌ها و فاکتورهای پرداخت‌نشده
         </p>
       </div>
-      <UButton
-        v-if="!isEventLocked"
-        icon="i-lucide-plus"
-        color="primary"
-        label="ثبت پرونده جدید"
-        class="no-print"
-        @click="openCreateModal"
-      />
+      <div class="flex flex-wrap gap-2 no-print">
+        <PageHelp
+          title="راهنمای اقساط، قرض، طلب و فاکتور نسیه"
+          :items="[
+            { heading: 'خرید قسطی وسایل (مثلاً یخچال)', text: 'مبلغ کل و پیش‌پرداخت را ثبت کنید. هر زمان قسطی دادید، دکمه «ثبت پرداخت قسط» را بزنید تا از صندوق کم شده و مانده بدهی بروز شود.' },
+            { heading: 'فروش قسطی وسایل (مثلاً اجاق)', text: 'طلب شما از خریدار ثبت می‌شود و با دکمه «ثبت دریافت قسط» پول وارد صندوق شده و از طلب کم می‌شود.' },
+            { heading: 'قرض بین موکب‌ها و فاکتور نسیه', text: 'با ثبت قرض داده‌شده یا فاکتور پرداخت‌نشده، پرونده تا زمان تسویه کامل در لیست باز می‌ماند و فراموش نمی‌شود.' },
+            { heading: 'نمایش بر اساس سال', text: 'روی هر کارت مشخص شده مربوط به کدام مراسم و کدام سال است؛ حتی دو سال بعد هم می‌توانید اقساط قدیمی را تسویه کنید.' }
+          ]"
+        />
+        <UButton
+          v-if="!isEventLocked"
+          icon="i-lucide-plus"
+          color="primary"
+          label="ثبت پرونده جدید"
+          @click="openCreateModal"
+        />
+      </div>
     </div>
+
+    <ActiveEventBadge extra-note="ثبت پرونده جدید در این مراسم انجام می‌شود" />
 
     <!-- Filters -->
     <UCard class="no-print">
@@ -93,6 +105,9 @@
               <h3 class="font-bold text-base">{{ item.title }}</h3>
               <UBadge :color="item.status === 'settled' ? 'success' : 'warning'" variant="subtle" size="xs">
                 {{ item.status === 'settled' ? 'تسویه‌شده' : 'باز' }}
+              </UBadge>
+              <UBadge v-if="item.eventName" color="neutral" variant="outline" size="xs">
+                {{ item.eventName }} ({{ item.eventYear }})
               </UBadge>
             </div>
             <div class="text-xs text-slate-500 mt-0.5">

@@ -37,7 +37,8 @@ export function useAppContext() {
   const isEventLocked = computed(() => Boolean(activeEvent.value?.isLocked))
 
   async function refreshBootstrap() {
-    const data = await $fetch<{
+    const requestFetch = useRequestFetch()
+    const data = await requestFetch<{
       user: AppUser | null
       settings: AppSettings | null
       events: MokebEvent[]

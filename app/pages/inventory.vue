@@ -8,6 +8,14 @@
         </p>
       </div>
       <div class="flex flex-wrap gap-2 no-print">
+        <PageHelp
+          title="راهنمای خرید روزانه و انبار کالا"
+          :items="[
+            { heading: 'ثبت خرید / ورود کالا', text: 'وقتی جنسی (مثل برنج یا گوجه) می‌خرید یا هدیه می‌آورند اینجا ثبت کنید. اگر نقدی، نسیه یا علی‌الحساب باشد خودکار در حساب مالی هم ثبت می‌شود.' },
+            { heading: 'ثبت مصرف / پخت', text: 'مقدار مصرف روزانه را بزنید تا از موجودی انبار کم شود و مانده واقعی مشخص بماند.' },
+            { heading: 'انتقال به سال بعد', text: 'موجودی باقی‌مانده در پایان مراسم هنگام ساخت مراسم سال جدید قابل انتقال است.' }
+          ]"
+        />
         <UButton
           v-if="!isEventLocked"
           icon="i-lucide-shopping-cart"
@@ -32,6 +40,8 @@
         />
       </div>
     </div>
+
+    <ActiveEventBadge />
 
     <!-- Inventory Stock Cards -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">

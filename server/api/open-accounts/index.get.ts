@@ -1,7 +1,7 @@
 import { defineEventHandler, getQuery } from 'h3'
 import { and, desc, eq, type SQL } from 'drizzle-orm'
 import { db } from '../../db'
-import { openAccounts, settings } from '../../db/schema'
+import { openAccounts, events, settings } from '../../db/schema'
 import { requireUser } from '../../utils/auth'
 
 export default defineEventHandler(async (event) => {
@@ -23,9 +23,32 @@ export default defineEventHandler(async (event) => {
     conditions.push(eq(openAccounts.status, String(q.status) as 'open' | 'settled'))
   }
 
+  const baseQuery = db
+    .select({
+      id: openAccounts.id,
+      eventId: openAccounts.eventId,
+      eventName: events.name,
+      eventYear: events.year,
+      type: openAccounts.type,
+      side: openAccounts.side,
+      title: openAccounts.title,
+      counterpartyName: openAccounts.counterpartyName,
+      currency: openAccounts.currency,
+      totalAmount: openAccounts.totalAmount,
+      paidAmount: openAccounts.paidAmount,
+      status: openAccounts.status,
+      notes: openAccounts.notes,
+      occurredAt: openAccounts.occurredAt,
+      jalaliDate: openAccounts.jalaliDate,
+      createdById: openAccounts.createdById,
+      createdAt: openAccounts.createdAt
+    })
+    .from(openAccounts)
+    .leftJoin(events, eq(openAccounts.eventId, events.id))
+
   const items = conditions.length > 0
-    ? db.select().from(openAccounts).where(and(...conditions)).orderBy(desc(openAccounts.occurredAt), desc(openAccounts.id)).all()
-    : db.select().from(openAccounts).orderBy(desc(openAccounts.occurredAt), desc(openAccounts.id)).all()
+    ? baseQuery.where(and(...conditions)).orderBy(desc(openAccounts.occurredAt), desc(openAccounts.id)).all()
+    : baseQuery.orderBy(desc(openAccounts.occurredAt), desc(openAccounts.id)).all()
 
   const summary = {
     receivable: { IRR: 0, USD: 0, IQD: 0 },

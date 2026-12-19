@@ -11,7 +11,7 @@
         >
         <div
           v-else
-          class="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 font-bold text-lg"
+          class="w-11 h-11 rounded-xl bg-primary-600 text-white flex items-center justify-center shrink-0 font-bold text-lg"
         >
           م
         </div>
@@ -32,7 +32,7 @@
           :to="item.to"
           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors"
           :class="route.path === item.to
-            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+            ? 'bg-primary-50 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300'
             : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
         >
           <UIcon :name="item.icon" class="w-5 h-5 shrink-0" />
@@ -64,7 +64,7 @@
     <div class="flex-1 flex flex-col min-w-0">
       <!-- Top Header -->
       <header class="no-print sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
           <UButton
             class="lg:hidden"
             icon="i-lucide-menu"
@@ -72,7 +72,7 @@
             variant="ghost"
             @click="mobileMenuOpen = true"
           />
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
             <span class="text-xs text-slate-500 hidden sm:inline">مراسم فعال:</span>
             <USelect
               v-if="eventOptions.length > 0"
@@ -104,15 +104,24 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <span class="text-xs text-slate-500 hidden md:inline">
+          <span class="text-xs text-slate-500 hidden xl:inline">
             {{ todayFa }}
           </span>
+          <UButton
+            :icon="colorMode.value === 'dark' ? 'i-lucide-sun' : 'i-lucide-moon'"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            :title="colorMode.value === 'dark' ? 'حالت روشن' : 'حالت تاریک'"
+            @click="toggleColorMode"
+          />
+          <ThemePopover />
           <UButton
             icon="i-lucide-printer"
             color="neutral"
             variant="outline"
             size="sm"
-            label="چاپ صفحه"
+            label="چاپ"
             @click="printPage"
           />
         </div>
@@ -125,7 +134,7 @@
             <img v-if="settings?.logoDataUrl" :src="settings.logoDataUrl" class="w-12 h-12 rounded-lg object-cover">
             <div>
               <h1 class="text-lg font-bold">{{ settings?.mokebName }}</h1>
-              <p class="text-sm">مراسم: {{ activeEvent?.name }} ({{ activeEvent?.year }})</p>
+              <p class="text-sm">مراسم: {{ activeEvent?.name }} (سال {{ activeEvent?.year }})</p>
             </div>
           </div>
           <div class="text-sm">تاریخ چاپ: {{ todayFa }}</div>
@@ -147,13 +156,13 @@
             :key="item.to"
             :to="item.to"
             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium"
-            :class="route.path === item.to ? 'bg-emerald-50 text-emerald-700' : 'text-slate-700'"
+            :class="route.path === item.to ? 'bg-primary-50 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300' : 'text-slate-700 dark:text-slate-300'"
             @click="mobileMenuOpen = false"
           >
             <UIcon :name="item.icon" class="w-5 h-5" />
             <span>{{ item.label }}</span>
           </NuxtLink>
-          <div class="pt-4 border-t border-slate-200 mt-4">
+          <div class="pt-4 border-t border-slate-200 dark:border-slate-800 mt-4">
             <UButton
               block
               color="error"
@@ -174,6 +183,7 @@ import { getJalaliParts } from '~~/shared/utils/format'
 
 const route = useRoute()
 const { user, settings, events, activeEvent, activeEventId, isAdmin, isEventLocked, switchEvent, logout, refreshBootstrap } = useAppContext()
+const { colorMode, toggleColorMode } = useThemeConfig()
 
 const mobileMenuOpen = ref(false)
 const todayFa = computed(() => getJalaliParts(Date.now()).fullFa)
@@ -184,12 +194,13 @@ const navItems = computed(() => [
   { label: 'متبرعین و کمک‌های مردمی', to: '/donors', icon: 'i-lucide-heart-handshake' },
   { label: 'اقساط، قرض، طلب و فاکتور نسیه', to: '/open-accounts', icon: 'i-lucide-receipt-text' },
   { label: 'خرید روزانه و انبار کالا', to: '/inventory', icon: 'i-lucide-package' },
-  { label: 'مراسم‌ها، کاربران و تنظیمات', to: '/settings', icon: 'i-lucide-settings' }
+  { label: 'مراسم‌ها، کاربران و تنظیمات', to: '/settings', icon: 'i-lucide-settings' },
+  { label: 'راهنمای جامع سامانه', to: '/guide', icon: 'i-lucide-book-open' }
 ])
 
 const eventOptions = computed(() =>
   events.value.map((e) => ({
-    label: `${e.name} (${e.year})${e.isLocked ? ' 🔒' : ''}`,
+    label: `${e.name} (سال ${e.year})${e.isLocked ? ' 🔒' : ''}`,
     value: e.id
   }))
 )

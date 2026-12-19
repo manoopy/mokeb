@@ -1,9 +1,108 @@
 <template>
   <div class="space-y-6">
-    <div>
-      <h1 class="text-xl font-bold">تنظیمات موکب، مراسم‌ها، کاربران و پشتیبان‌گیری</h1>
-      <p class="text-sm text-slate-500 mt-0.5">مدیریت نام و لوگوی موکب، باز کردن مراسم سال جدید و قفل کردن حساب‌های گذشته</p>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold">تنظیمات موکب، مراسم‌ها، کاربران و پشتیبان‌گیری</h1>
+        <p class="text-sm text-slate-500 mt-0.5">مدیریت نام و لوگوی موکب، تم ظاهری، باز کردن مراسم سال جدید و قفل کردن حساب‌های گذشته</p>
+      </div>
+      <PageHelp
+        title="راهنمای تنظیمات و مراسم‌ها"
+        :items="[
+          { heading: 'مراسم جدید و سال مالی', text: 'برای هر مراسم (اربعین ۱۴۰۵، عید غدیر و...) یک دوره جدید بسازید و در صورت نیاز مانده انبار را از سال قبل منتقل کنید.' },
+          { heading: 'قفل کردن مراسم', text: 'بعد از اتمام مراسم، آن را قفل کنید تا کسی نتواند اطلاعات قدیمی را تغییر دهد.' },
+          { heading: 'پشتیبان‌گیری', text: 'فایل دیتابیس (.db) شامل تمام اطلاعات موکب است؛ به صورت دوره‌ای آن را دانلود و نگهداری کنید.' }
+        ]"
+      />
     </div>
+
+    <!-- Theme & Appearance Config (Available to all users) -->
+    <UCard>
+      <template #header>
+        <h2 class="font-bold">تنظیمات ظاهری، تم روشن/تاریک و پالت رنگی</h2>
+      </template>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div>
+          <div class="text-xs font-semibold text-slate-500 mb-2">حالت نمایش</div>
+          <div class="flex flex-wrap gap-1.5">
+            <UButton
+              size="xs"
+              :color="colorMode.preference === 'light' ? 'primary' : 'neutral'"
+              :variant="colorMode.preference === 'light' ? 'solid' : 'outline'"
+              icon="i-lucide-sun"
+              label="روشن"
+              @click="colorMode.preference = 'light'"
+            />
+            <UButton
+              size="xs"
+              :color="colorMode.preference === 'dark' ? 'primary' : 'neutral'"
+              :variant="colorMode.preference === 'dark' ? 'solid' : 'outline'"
+              icon="i-lucide-moon"
+              label="تاریک"
+              @click="colorMode.preference = 'dark'"
+            />
+            <UButton
+              size="xs"
+              :color="colorMode.preference === 'system' ? 'primary' : 'neutral'"
+              :variant="colorMode.preference === 'system' ? 'solid' : 'outline'"
+              icon="i-lucide-monitor"
+              label="سیستم"
+              @click="colorMode.preference = 'system'"
+            />
+          </div>
+        </div>
+
+        <div>
+          <div class="text-xs font-semibold text-slate-500 mb-2">رنگ اصلی (Primary)</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              v-for="c in PRIMARY_COLORS"
+              :key="c.value"
+              type="button"
+              :title="c.label"
+              class="w-7 h-7 rounded-full border-2 flex items-center justify-center transition-transform hover:scale-110"
+              :class="appConfig.ui?.colors?.primary === c.value ? 'border-slate-900 dark:border-white scale-110' : 'border-transparent'"
+              :style="{ backgroundColor: c.hex }"
+              @click="applyTheme({ primary: c.value })"
+            >
+              <UIcon v-if="appConfig.ui?.colors?.primary === c.value" name="i-lucide-check" class="w-3.5 h-3.5 text-white" />
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-xs font-semibold text-slate-500 mb-2">رنگ خنثی (Neutral)</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              v-for="n in NEUTRAL_COLORS"
+              :key="n.value"
+              type="button"
+              :title="n.label"
+              class="w-7 h-7 rounded-full border-2 flex items-center justify-center transition-transform hover:scale-110"
+              :class="appConfig.ui?.colors?.neutral === n.value ? 'border-slate-900 dark:border-white scale-110' : 'border-transparent'"
+              :style="{ backgroundColor: n.hex }"
+              @click="applyTheme({ neutral: n.value })"
+            >
+              <UIcon v-if="appConfig.ui?.colors?.neutral === n.value" name="i-lucide-check" class="w-3.5 h-3.5 text-white" />
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-xs font-semibold text-slate-500 mb-2">گردی گوشه‌ها (Border Radius)</div>
+          <div class="flex flex-wrap gap-1.5">
+            <UButton
+              v-for="r in RADIUS_OPTIONS"
+              :key="r.value"
+              size="xs"
+              :color="radius === r.value ? 'primary' : 'neutral'"
+              :variant="radius === r.value ? 'solid' : 'outline'"
+              :label="r.label"
+              @click="applyTheme({ radius: r.value })"
+            />
+          </div>
+        </div>
+      </div>
+    </UCard>
 
     <UAlert
       v-if="!isAdmin"
@@ -189,9 +288,11 @@
 
 <script setup lang="ts">
 import type { MokebEvent } from '~/composables/useAppContext'
+import { PRIMARY_COLORS, NEUTRAL_COLORS, RADIUS_OPTIONS } from '~/composables/useThemeConfig'
 
 const toast = useToast()
 const { settings, events, activeEventId, isAdmin, refreshBootstrap, switchEvent } = useAppContext()
+const { appConfig, colorMode, radius, applyTheme } = useThemeConfig()
 
 const saving = ref(false)
 const mokebName = ref(settings.value?.mokebName ?? '')
