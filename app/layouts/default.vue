@@ -1,0 +1,205 @@
+<template>
+  <div class="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col lg:flex-row">
+    <!-- Sidebar (Desktop) -->
+    <aside class="no-print hidden lg:flex lg:w-68 lg:flex-col border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+      <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-3">
+        <img
+          v-if="settings?.logoDataUrl"
+          :src="settings.logoDataUrl"
+          alt="لوگوی موکب"
+          class="w-11 h-11 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+        >
+        <div
+          v-else
+          class="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 font-bold text-lg"
+        >
+          م
+        </div>
+        <div class="min-w-0">
+          <div class="font-bold text-sm leading-tight truncate">
+            {{ settings?.mokebName || 'حسابداری موکب' }}
+          </div>
+          <div class="text-xs text-slate-500 mt-0.5">
+            سامانه مالی و انبارداری
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+        <NuxtLink
+          v-for="item in navItems"
+          :key="item.to"
+          :to="item.to"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors"
+          :class="route.path === item.to
+            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+        >
+          <UIcon :name="item.icon" class="w-5 h-5 shrink-0" />
+          <span>{{ item.label }}</span>
+        </NuxtLink>
+      </nav>
+
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        <div class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between">
+          <div class="min-w-0">
+            <div class="text-xs font-semibold truncate">{{ user?.displayName }}</div>
+            <div class="text-[11px] text-slate-500">
+              {{ isAdmin ? 'مدیر کل' : 'کاربر محدود' }}
+            </div>
+          </div>
+          <UButton
+            icon="i-lucide-log-out"
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            title="خروج"
+            @click="logout"
+          />
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Header -->
+      <header class="no-print sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <UButton
+            class="lg:hidden"
+            icon="i-lucide-menu"
+            color="neutral"
+            variant="ghost"
+            @click="mobileMenuOpen = true"
+          />
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-500 hidden sm:inline">مراسم فعال:</span>
+            <USelect
+              v-if="eventOptions.length > 0"
+              :model-value="activeEventId"
+              :items="eventOptions"
+              value-key="value"
+              label-key="label"
+              class="w-52 sm:w-60"
+              size="sm"
+              @update:model-value="onSelectEvent"
+            />
+            <UBadge
+              v-if="isEventLocked"
+              color="error"
+              variant="subtle"
+              icon="i-lucide-lock"
+            >
+              قفل‌شده (بسته)
+            </UBadge>
+            <UBadge
+              v-else
+              color="success"
+              variant="subtle"
+              icon="i-lucide-unlock"
+            >
+              باز
+            </UBadge>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-slate-500 hidden md:inline">
+            {{ todayFa }}
+          </span>
+          <UButton
+            icon="i-lucide-printer"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            label="چاپ صفحه"
+            @click="printPage"
+          />
+        </div>
+      </header>
+
+      <!-- Print Header (only visible when printing) -->
+      <div class="hidden print-only p-4 border-b-2 border-slate-800 mb-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <img v-if="settings?.logoDataUrl" :src="settings.logoDataUrl" class="w-12 h-12 rounded-lg object-cover">
+            <div>
+              <h1 class="text-lg font-bold">{{ settings?.mokebName }}</h1>
+              <p class="text-sm">مراسم: {{ activeEvent?.name }} ({{ activeEvent?.year }})</p>
+            </div>
+          </div>
+          <div class="text-sm">تاریخ چاپ: {{ todayFa }}</div>
+        </div>
+      </div>
+
+      <!-- Page Content -->
+      <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+        <slot />
+      </main>
+    </div>
+
+    <!-- Mobile Drawer -->
+    <USlideover v-model:open="mobileMenuOpen" side="right" title="منوی موکب">
+      <template #body>
+        <nav class="space-y-1">
+          <NuxtLink
+            v-for="item in navItems"
+            :key="item.to"
+            :to="item.to"
+            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium"
+            :class="route.path === item.to ? 'bg-emerald-50 text-emerald-700' : 'text-slate-700'"
+            @click="mobileMenuOpen = false"
+          >
+            <UIcon :name="item.icon" class="w-5 h-5" />
+            <span>{{ item.label }}</span>
+          </NuxtLink>
+          <div class="pt-4 border-t border-slate-200 mt-4">
+            <UButton
+              block
+              color="error"
+              variant="soft"
+              icon="i-lucide-log-out"
+              label="خروج از حساب"
+              @click="logout"
+            />
+          </div>
+        </nav>
+      </template>
+    </USlideover>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { getJalaliParts } from '~~/shared/utils/format'
+
+const route = useRoute()
+const { user, settings, events, activeEvent, activeEventId, isAdmin, isEventLocked, switchEvent, logout, refreshBootstrap } = useAppContext()
+
+const mobileMenuOpen = ref(false)
+const todayFa = computed(() => getJalaliParts(Date.now()).fullFa)
+
+const navItems = computed(() => [
+  { label: 'داشبورد و موجودی کل', to: '/', icon: 'i-lucide-layout-dashboard' },
+  { label: 'حساب‌های ارزی (دلار/دینار/تومان)', to: '/currencies', icon: 'i-lucide-wallet' },
+  { label: 'متبرعین و کمک‌های مردمی', to: '/donors', icon: 'i-lucide-heart-handshake' },
+  { label: 'اقساط، قرض، طلب و فاکتور نسیه', to: '/open-accounts', icon: 'i-lucide-receipt-text' },
+  { label: 'خرید روزانه و انبار کالا', to: '/inventory', icon: 'i-lucide-package' },
+  { label: 'مراسم‌ها، کاربران و تنظیمات', to: '/settings', icon: 'i-lucide-settings' }
+])
+
+const eventOptions = computed(() =>
+  events.value.map((e) => ({
+    label: `${e.name} (${e.year})${e.isLocked ? ' 🔒' : ''}`,
+    value: e.id
+  }))
+)
+
+async function onSelectEvent(val: number) {
+  await switchEvent(Number(val))
+  await refreshBootstrap()
+}
+
+function printPage() {
+  if (typeof window !== 'undefined') window.print()
+}
+</script>
