@@ -9,7 +9,7 @@
     </div>
 
     <div class="grid grid-cols-1 gap-4">
-      <UCard v-for="(sec, idx) in sections" :key="idx">
+      <UCard v-for="(sec, idx) in sections" :id="sec.id" :key="idx" class="scroll-mt-20">
         <template #header>
           <div class="flex items-center gap-2.5">
             <UIcon :name="sec.icon" class="w-5 h-5 text-primary-600 dark:text-primary-400 shrink-0" />
@@ -33,6 +33,7 @@
 <script setup lang="ts">
 const sections = [
   {
+    id: 'events',
     icon: 'i-lucide-calendar-check',
     title: '۱. مراسم‌ها و تفکیک سال‌های مالی (اربعین، عید غدیر، وفات...)',
     intro: 'تمامی حساب‌های مالی (تراکنش‌ها، موجودی ارزها، خریدهای روزانه و مصرف انبار) به صورت مجزا برای «مراسم فعال» ثبت می‌شوند.',
@@ -52,6 +53,7 @@ const sections = [
     ]
   },
   {
+    id: 'currencies',
     icon: 'i-lucide-wallet',
     title: '۲. حساب‌های ارزی (دلار، دینار، تومان)',
     intro: 'حساب هر سه ارز کاملاً مستقل از هم نگهداری می‌شود و هیچ تبدیل ارز خودکاری انجام نمی‌شود تا مغایرت حساب پیش نیاید.',
@@ -67,6 +69,7 @@ const sections = [
     ]
   },
   {
+    id: 'donors',
     icon: 'i-lucide-heart-handshake',
     title: '۳. متبرعین و کمک‌های مردمی (فرق «تعریف متبرع» با «ثبت تبرع جدید»)',
     intro: 'این بخش برای ثبت کمک‌های نقدی خیرین و محاسبه جمع کل کمک‌های هر فرد به تفکیک ارز طراحی شده است.',
@@ -86,6 +89,7 @@ const sections = [
     ]
   },
   {
+    id: 'open-accounts',
     icon: 'i-lucide-receipt-text',
     title: '۴. اقساط، قرض، طلب و فاکتورهای نسیه',
     intro: 'هر معامله‌ای که یک‌جا تسویه نمی‌شود در این بخش ثبت می‌شود تا هیچ طلب یا بدهی فراموش نشود:',
@@ -109,6 +113,7 @@ const sections = [
     ]
   },
   {
+    id: 'inventory',
     icon: 'i-lucide-package',
     title: '۵. خرید روزانه و انبار کالا',
     intro: 'مدیریت ورود کالا (خرید یا اهدایی) و خروج کالا (مصرف پخت روزانه) در این بخش انجام می‌شود.',
@@ -124,6 +129,7 @@ const sections = [
     ]
   },
   {
+    id: 'settings',
     icon: 'i-lucide-shield-check',
     title: '۶. سطوح دسترسی، تم ظاهری و پشتیبان‌گیری',
     bullets: [

@@ -7,14 +7,7 @@
         <p class="text-sm text-slate-500 mt-0.5">خلاصه موجودی سه‌ارزی، طلب و بدهی‌ها و موجودی انبار</p>
       </div>
       <div class="flex flex-wrap gap-2 no-print">
-        <PageHelp
-          title="راهنمای داشبورد"
-          :items="[
-            { heading: 'حساب‌های سه‌ارزی', text: 'موجودی دلار، دینار و تومان کاملاً جدا از هم محاسبه می‌شوند تا خطای تبدیل ارز پیش نیاید.' },
-            { heading: 'طلب و بدهی‌ها', text: 'خلاصه اقساط، قرض‌های بین موکب‌ها و فاکتورهای پرداخت‌نشده در این دو کارت نمایش داده می‌شود.' },
-            { heading: 'تغییر سال/مراسم', text: 'از منوی بالای صفحه می‌توانید مراسم را عوض کنید تا آمار همان مراسم نمایش داده شود.' }
-          ]"
-        />
+        <PageHelp hash="events" />
         <UButton
           to="/currencies"
           icon="i-lucide-plus-circle"
@@ -30,8 +23,6 @@
         />
       </div>
     </div>
-
-    <ActiveEventBadge />
 
     <!-- 3 Currency Cards (Isolated Ledgers) -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">

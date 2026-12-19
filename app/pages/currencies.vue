@@ -6,14 +6,7 @@
         <p class="text-sm text-slate-500 mt-0.5">ثبت و گزارش‌گیری مجزا برای هر ارز با تاریخ، روز و ساعت دقیق</p>
       </div>
       <div class="flex flex-wrap gap-2 no-print">
-        <PageHelp
-          title="راهنمای حساب‌های ارزی"
-          :items="[
-            { heading: 'تفکیک ارزها', text: 'روی دکمه دلار، دینار یا تومان بزنید تا فقط حساب همان ارز را ببینید.' },
-            { heading: 'گزارش از تاریخ تا تاریخ', text: 'برای محاسبه دخل و خرج یک هفته یا یک ماه، تاریخ شروع و پایان شمسی (مثل 1404/05/01) را وارد کنید.' },
-            { heading: 'ثبت تراکنش', text: 'هر ورودی یا خروجی به صورت خودکار تاریخ، روز هفته و ساعت دقیق می‌خورد.' }
-          ]"
-        />
+        <PageHelp hash="currencies" />
         <UButton
           icon="i-lucide-download"
           color="neutral"
@@ -30,8 +23,6 @@
         />
       </div>
     </div>
-
-    <ActiveEventBadge />
 
     <!-- Currency Tabs -->
     <div class="flex flex-wrap gap-2 no-print">
