@@ -1,31 +1,58 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { createClient } from '@libsql/client'
-import { drizzle } from 'drizzle-orm/libsql'
+import { createClient as createWebClient, type Client } from '@libsql/client/web'
+import { drizzle as drizzleWeb } from 'drizzle-orm/libsql/web'
 import * as schema from './schema'
 import { hashPassword } from '../utils/auth'
 
-const tursoUrl = process.env.TURSO_DATABASE_URL
-const tursoToken = process.env.TURSO_AUTH_TOKEN
+type DrizzleDb = ReturnType<typeof drizzleWeb<typeof schema>>
 
-let clientUrl: string
-if (tursoUrl) {
-  clientUrl = tursoUrl
-} else {
-  const dbPath = process.env.DB_PATH || './data/mokeb.db'
-  const resolvedPath = path.resolve(process.cwd(), dbPath)
-  fs.mkdirSync(path.dirname(resolvedPath), { recursive: true })
-  clientUrl = `file:${resolvedPath}`
-}
+let _client: Client | null = null
+let _db: DrizzleDb | null = null
+let readyPromise: Promise<void> | null = null
 
-export const libsqlClient = createClient({
-  url: clientUrl,
-  authToken: tursoToken || undefined
+export const libsqlClient = new Proxy({} as Client, {
+  get(_target, prop) {
+    if (!_client) {
+      throw new Error('Database client not initialized yet. Ensure ensureDatabaseReady() was awaited.')
+    }
+    const val = Reflect.get(_client, prop)
+    return typeof val === 'function' ? val.bind(_client) : val
+  }
 })
 
-export const db = drizzle(libsqlClient, { schema })
+export const db = new Proxy({} as DrizzleDb, {
+  get(_target, prop) {
+    if (!_db) {
+      throw new Error('Database not initialized yet. Ensure ensureDatabaseReady() was awaited.')
+    }
+    const val = Reflect.get(_db, prop)
+    return typeof val === 'function' ? val.bind(_db) : val
+  }
+})
 
-let readyPromise: Promise<void> | null = null
+async function createDbConnection() {
+  if (_client && _db) return
+
+  const tursoUrl = process.env.TURSO_DATABASE_URL?.trim()
+  const tursoToken = process.env.TURSO_AUTH_TOKEN?.trim()
+
+  if (tursoUrl) {
+    _client = createWebClient({
+      url: tursoUrl,
+      authToken: tursoToken || undefined
+    })
+    _db = drizzleWeb(_client, { schema })
+  } else {
+    const { createClient } = await import('@libsql/client')
+    const { drizzle } = await import('drizzle-orm/libsql')
+    const dbPath = process.env.DB_PATH || './data/mokeb.db'
+    const resolvedPath = path.resolve(process.cwd(), dbPath)
+    fs.mkdirSync(path.dirname(resolvedPath), { recursive: true })
+    _client = createClient({ url: `file:${resolvedPath}` })
+    _db = drizzle(_client, { schema }) as unknown as DrizzleDb
+  }
+}
 
 export function ensureDatabaseReady(): Promise<void> {
   if (!readyPromise) {
@@ -38,6 +65,9 @@ export function ensureDatabaseReady(): Promise<void> {
 }
 
 async function initDb() {
+  await createDbConnection()
+  const client = _client!
+
   const statements = [
     `CREATE TABLE IF NOT EXISTS settings (
       id INTEGER PRIMARY KEY,
@@ -139,47 +169,47 @@ async function initDb() {
   ]
 
   for (const sql of statements) {
-    await libsqlClient.execute(sql)
+    await client.execute(sql)
   }
 
   const now = Date.now()
 
-  const userRes = await libsqlClient.execute('SELECT COUNT(*) as c FROM users')
+  const userRes = await client.execute('SELECT COUNT(*) as c FROM users')
   const userCount = Number(userRes.rows[0]?.c ?? 0)
   if (userCount === 0) {
-    await libsqlClient.execute({
+    await client.execute({
       sql: 'INSERT INTO users (username, display_name, password_hash, role, is_active, created_at) VALUES (?, ?, ?, ?, 1, ?)',
       args: ['admin', 'مدیر موکب', hashPassword('admin1234'), 'admin', now]
     })
-    await libsqlClient.execute({
+    await client.execute({
       sql: 'INSERT INTO users (username, display_name, password_hash, role, is_active, created_at) VALUES (?, ?, ?, ?, 1, ?)',
       args: ['operator', 'حسابدار موکب', hashPassword('123456'), 'operator', now]
     })
   }
 
-  const eventRes = await libsqlClient.execute('SELECT COUNT(*) as c FROM events')
+  const eventRes = await client.execute('SELECT COUNT(*) as c FROM events')
   const eventCount = Number(eventRes.rows[0]?.c ?? 0)
   let activeEventId = 1
   if (eventCount === 0) {
-    const info = await libsqlClient.execute({
+    const info = await client.execute({
       sql: 'INSERT INTO events (name, year, description, is_locked, created_at) VALUES (?, ?, ?, 0, ?)',
       args: ['اربعین ۱۴۰۴', '۱۴۰۴', 'حسابداری مراسم اربعین حسینی ۱۴۰۴ - نجف اشرف', now]
     })
     activeEventId = Number(info.lastInsertRowid ?? 1)
   } else {
-    const firstEv = await libsqlClient.execute('SELECT id FROM events ORDER BY id DESC LIMIT 1')
+    const firstEv = await client.execute('SELECT id FROM events ORDER BY id DESC LIMIT 1')
     activeEventId = Number(firstEv.rows[0]?.id ?? 1)
   }
 
-  const settingsRes = await libsqlClient.execute('SELECT id FROM settings WHERE id = 1')
+  const settingsRes = await client.execute('SELECT id FROM settings WHERE id = 1')
   if (settingsRes.rows.length === 0) {
-    await libsqlClient.execute({
+    await client.execute({
       sql: 'INSERT INTO settings (id, mokeb_name, logo_data_url, active_event_id) VALUES (1, ?, NULL, ?)',
       args: ['موکب حضرت ابوالفضل (ع) - نجف اشرف', activeEventId]
     })
   }
 
-  const invRes = await libsqlClient.execute('SELECT COUNT(*) as c FROM inventory_items')
+  const invRes = await client.execute('SELECT COUNT(*) as c FROM inventory_items')
   const invCount = Number(invRes.rows[0]?.c ?? 0)
   if (invCount === 0) {
     const defaults = [
@@ -191,7 +221,7 @@ async function initDb() {
       ['سیب زمینی', 'کیلوگرم', '']
     ]
     for (const [name, unit, notes] of defaults) {
-      await libsqlClient.execute({
+      await client.execute({
         sql: 'INSERT INTO inventory_items (name, unit, notes, created_at) VALUES (?, ?, ?, ?)',
         args: [name!, unit!, notes!, now]
       })

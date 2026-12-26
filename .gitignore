@@ -4,6 +4,7 @@ node_modules
 .nitro
 .cache
 .vercel
+.netlify
 data
 *.zip
 .DS_Store
