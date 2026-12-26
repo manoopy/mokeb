@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col lg:flex-row">
     <!-- Sidebar (Desktop) -->
-    <aside class="no-print hidden lg:flex lg:w-68 lg:flex-col border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+    <aside class="no-print hidden lg:flex lg:w-68 lg:flex-col lg:sticky lg:top-0 lg:h-screen border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
       <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-3">
         <img
           v-if="settings?.logoDataUrl"
@@ -40,7 +40,7 @@
         </NuxtLink>
       </nav>
 
-      <div class="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+      <div class="p-3 pb-16 border-t border-slate-200 dark:border-slate-800 space-y-2">
         <div class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between">
           <div class="min-w-0">
             <div class="text-xs font-semibold truncate">{{ user?.displayName }}</div>
