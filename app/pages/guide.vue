@@ -15,6 +15,7 @@
     <UCard class="no-print">
       <div class="text-xs font-semibold text-slate-500 mb-2">دسترسی سریع به بخش‌ها:</div>
       <div class="flex flex-wrap gap-2">
+        <UButton to="#overview" size="xs" color="neutral" variant="soft" icon="i-lucide-sparkles" label="معرفی کلی" />
         <UButton
           v-for="sec in sections"
           :key="sec.id"
@@ -27,6 +28,29 @@
         />
         <UButton to="#scenarios" size="xs" color="primary" variant="soft" icon="i-lucide-list-checks" label="سناریوهای واقعی" />
         <UButton to="#roles" size="xs" color="neutral" variant="soft" icon="i-lucide-users" label="جدول دسترسی کاربران" />
+        <UButton to="#tips" size="xs" color="warning" variant="soft" icon="i-lucide-shield-alert" label="نکات امنیتی و نگهداری" />
+      </div>
+    </UCard>
+
+    <!-- Overview Card -->
+    <UCard id="overview" class="scroll-mt-20">
+      <template #header>
+        <div class="flex items-center gap-2.5">
+          <UIcon name="i-lucide-sparkles" class="w-5 h-5 text-primary-600 dark:text-primary-400 shrink-0" />
+          <h2 class="font-bold text-base">معرفی کلی و ویژگی‌های کلیدی سامانه</h2>
+        </div>
+      </template>
+      <div class="space-y-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+        <p>
+          این سامانه یک وب‌اپلیکیشن اختصاصی، سریع و آنلاین (قابل نصب روی موبایل و کامپیوتر) برای مدیریت کامل حساب‌های مالی سه‌ارزی، متبرعین، اقساط، قرض‌های بین موکب‌ها، فاکتورهای نسیه و انبار کالاهای موکب است.
+        </p>
+        <ul class="space-y-2 list-disc pr-5">
+          <li><strong>تفکیک کامل مراسم‌ها و سال‌های مالی:</strong> هر مراسم (اربعین ۱۴۰۴، عید غدیر، وفات ام‌البنین و...) دارای حساب مالی و انبار مستقل است.</li>
+          <li><strong>حسابداری سه‌ارزی بدون خطا (دلار، دینار، تومان):</strong> صندوق هر ارز به‌صورت مجزا نگهداری می‌شود و هیچ تبدیل خودکاری بدون ثبت صرافی انجام نمی‌شود.</li>
+          <li><strong>دقت زمانی و مالی:</strong> تمام رکوردها با تاریخ شمسی، روز هفته و ساعت دقیق خودکار ثبت می‌شوند و فیلدهای مبلغ سه‌رقم‌سه‌رقم جدا شده و معادل حروفی (میلیون/میلیارد) را نشان می‌دهند.</li>
+          <li><strong>قفل کردن دوره‌های گذشته و انتقال انبار:</strong> پس از اتمام مراسم، مدیر دوره را قفل می‌کند تا تغییر نکند و مانده کالاهای انبار با یک کلیک به سال جدید منتقل می‌شود.</li>
+          <li><strong>دو سطح دسترسی:</strong> مدیر کل (دسترسی کامل) و کاربر محدود (فقط ثبت روزانه در مراسم‌های باز).</li>
+        </ul>
       </div>
     </UCard>
 
@@ -99,6 +123,27 @@
           </tbody>
         </table>
       </div>
+    </UCard>
+
+    <!-- Security & Maintenance Tips -->
+    <UCard id="tips" class="scroll-mt-20 border-r-4 border-r-amber-500">
+      <template #header>
+        <div class="flex items-center gap-2.5">
+          <UIcon name="i-lucide-shield-alert" class="w-5 h-5 text-amber-600 dark:text-amber-400" />
+          <h2 class="font-bold text-base">۹. نکات مهم امنیتی و نگهداری سامانه</h2>
+        </div>
+      </template>
+      <ul class="space-y-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300 list-disc pr-5">
+        <li>
+          <strong>تغییر رمز عبور پیش‌فرض:</strong> بلافاصله پس از اولین ورود، از بخش <em>تنظیمات ← کاربران سیستم</em> رمز عبور مدیر و کاربر محدود را تغییر دهید.
+        </li>
+        <li>
+          <strong>پشتیبان‌گیری منظم:</strong> در پایان هر هفته و در پایان هر مراسم، یک نسخه فایل پشتیبان (<code>.json</code>) از بخش تنظیمات دانلود و نگهداری کنید.
+        </li>
+        <li>
+          <strong>نصب روی گوشی موبایل (PWA):</strong> برای استفاده راحت‌تر، سایت را در مرورگر گوشی باز کرده و گزینه <em>Add to Home Screen</em> را بزنید تا آیکون سامانه روی صفحه اصلی گوشی نصب شود.
+        </li>
+      </ul>
     </UCard>
   </div>
 </template>
