@@ -190,11 +190,12 @@ const todayFa = computed(() => getJalaliParts(Date.now()).fullFa)
 
 const navItems = computed(() => [
   { label: 'داشبورد و موجودی کل', to: '/', icon: 'i-lucide-layout-dashboard' },
+  { label: 'مراسم‌ها و سال‌های مالی', to: '/events', icon: 'i-lucide-calendar-days' },
   { label: 'حساب‌های ارزی (دلار/دینار/تومان)', to: '/currencies', icon: 'i-lucide-wallet' },
   { label: 'متبرعین و کمک‌های مردمی', to: '/donors', icon: 'i-lucide-heart-handshake' },
   { label: 'اقساط، قرض، طلب و فاکتور نسیه', to: '/open-accounts', icon: 'i-lucide-receipt-text' },
   { label: 'خرید روزانه و انبار کالا', to: '/inventory', icon: 'i-lucide-package' },
-  { label: 'مراسم‌ها، کاربران و تنظیمات', to: '/settings', icon: 'i-lucide-settings' },
+  { label: 'تنظیمات، کاربران و بکاپ', to: '/settings', icon: 'i-lucide-settings' },
   { label: 'راهنمای جامع سامانه', to: '/guide', icon: 'i-lucide-book-open' }
 ])
 

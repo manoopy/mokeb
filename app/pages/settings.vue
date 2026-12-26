@@ -126,47 +126,16 @@
       </form>
     </UCard>
 
-    <!-- Events / Ceremonies Management -->
+    <!-- Events Shortcut Card -->
     <UCard>
-      <template #header>
-        <div class="flex items-center justify-between">
-          <h2 class="font-bold">مراسم‌ها و سال‌های مالی (اربعین، عید غدیر، وفات...)</h2>
-          <UButton v-if="isAdmin" size="sm" icon="i-lucide-plus" color="primary" label="مراسم جدید" @click="eventModalOpen = true" />
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-bold">مدیریت مراسم‌ها و سال‌های مالی</h2>
+          <p class="text-xs text-slate-500 mt-1">
+            برای افزودن، ویرایش (اصلاح نام و سال) یا قفل کردن مراسم‌ها از صفحه اختصاصی مراسم‌ها استفاده کنید.
+          </p>
         </div>
-      </template>
-      <div class="divide-y divide-slate-100 dark:divide-slate-800">
-        <div v-for="ev in events" :key="ev.id" class="py-3 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="font-bold">{{ ev.name }}</span>
-              <UBadge color="neutral" variant="subtle" size="xs">{{ ev.year }}</UBadge>
-              <UBadge v-if="ev.id === activeEventId" color="primary" variant="subtle" size="xs">فعال</UBadge>
-              <UBadge :color="ev.isLocked ? 'error' : 'success'" variant="subtle" size="xs">
-                {{ ev.isLocked ? 'قفل‌شده' : 'باز' }}
-              </UBadge>
-            </div>
-            <div v-if="ev.description" class="text-xs text-slate-500 mt-0.5">{{ ev.description }}</div>
-          </div>
-          <div class="flex gap-2">
-            <UButton
-              v-if="ev.id !== activeEventId"
-              size="xs"
-              variant="soft"
-              color="primary"
-              label="انتخاب به‌عنوان فعال"
-              @click="activateEvent(ev.id)"
-            />
-            <UButton
-              v-if="isAdmin"
-              size="xs"
-              variant="outline"
-              :color="ev.isLocked ? 'success' : 'error'"
-              :icon="ev.isLocked ? 'i-lucide-unlock' : 'i-lucide-lock'"
-              :label="ev.isLocked ? 'باز کردن قفل' : 'قفل کردن مراسم'"
-              @click="toggleLock(ev)"
-            />
-          </div>
-        </div>
+        <UButton to="/events" icon="i-lucide-calendar-days" color="primary" variant="soft" label="ورود به صفحه مراسم‌ها" />
       </div>
     </UCard>
 
