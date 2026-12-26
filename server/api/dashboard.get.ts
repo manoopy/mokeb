@@ -1,33 +1,36 @@
 import { defineEventHandler, getQuery } from 'h3'
 import { desc, eq } from 'drizzle-orm'
-import { db, sqlite } from '../db'
+import { db, libsqlClient } from '../db'
 import { transactions, openAccounts, settings } from '../db/schema'
 import { requireUser } from '../utils/auth'
 
 export default defineEventHandler(async (event) => {
   await requireUser(event)
   const q = getQuery(event)
-  const appSettings = db.select().from(settings).where(eq(settings.id, 1)).get()
+  const appSettings = await db.select().from(settings).where(eq(settings.id, 1)).get()
   const eventId = q.eventId ? Number(q.eventId) : (appSettings?.activeEventId ?? 1)
 
-  const txAgg = sqlite.prepare(`
-    SELECT currency, direction, COALESCE(SUM(amount), 0) as total
-    FROM transactions
-    WHERE event_id = ?
-    GROUP BY currency, direction
-  `).all(eventId) as Array<{ currency: 'IRR' | 'USD' | 'IQD'; direction: 'in' | 'out'; total: number }>
+  const txAggRes = await libsqlClient.execute({
+    sql: `SELECT currency, direction, COALESCE(SUM(amount), 0) as total
+          FROM transactions
+          WHERE event_id = ?
+          GROUP BY currency, direction`,
+    args: [eventId]
+  })
 
   const balances = {
     IRR: { in: 0, out: 0, balance: 0 },
     USD: { in: 0, out: 0, balance: 0 },
     IQD: { in: 0, out: 0, balance: 0 }
   }
-  for (const row of txAgg) {
-    balances[row.currency][row.direction] = row.total
-    balances[row.currency].balance = balances[row.currency].in - balances[row.currency].out
+  for (const row of txAggRes.rows) {
+    const currency = String(row.currency) as 'IRR' | 'USD' | 'IQD'
+    const direction = String(row.direction) as 'in' | 'out'
+    balances[currency][direction] = Number(row.total ?? 0)
+    balances[currency].balance = balances[currency].in - balances[currency].out
   }
 
-  const openRows = db.select().from(openAccounts).where(eq(openAccounts.status, 'open')).all()
+  const openRows = await db.select().from(openAccounts).where(eq(openAccounts.status, 'open')).all()
   const openSummary = {
     receivableCount: 0,
     payableCount: 0,
@@ -46,7 +49,7 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  const recentTransactions = db
+  const recentTransactions = await db
     .select()
     .from(transactions)
     .where(eq(transactions.eventId, eventId))
@@ -54,14 +57,22 @@ export default defineEventHandler(async (event) => {
     .limit(10)
     .all()
 
-  const stockRows = sqlite.prepare(`
-    SELECT i.id, i.name, i.unit,
-      COALESCE(SUM(CASE WHEN m.type = 'in' THEN m.quantity ELSE -m.quantity END), 0) as remaining
-    FROM inventory_items i
-    LEFT JOIN inventory_movements m ON m.item_id = i.id AND m.event_id = ?
-    GROUP BY i.id
-    ORDER BY i.id ASC
-  `).all(eventId) as Array<{ id: number; name: string; unit: string; remaining: number }>
+  const stockRes = await libsqlClient.execute({
+    sql: `SELECT i.id, i.name, i.unit,
+            COALESCE(SUM(CASE WHEN m.type = 'in' THEN m.quantity ELSE -m.quantity END), 0) as remaining
+          FROM inventory_items i
+          LEFT JOIN inventory_movements m ON m.item_id = i.id AND m.event_id = ?
+          GROUP BY i.id
+          ORDER BY i.id ASC`,
+    args: [eventId]
+  })
+
+  const stockRows = stockRes.rows.map((r) => ({
+    id: Number(r.id),
+    name: String(r.name),
+    unit: String(r.unit),
+    remaining: Number(r.remaining ?? 0)
+  }))
 
   return {
     eventId,

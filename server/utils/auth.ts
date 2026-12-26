@@ -70,7 +70,7 @@ export async function getSessionUser(event: H3Event): Promise<SessionUser | null
   if (!payload) return null
   try {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as { uid: number }
-    const user = db.select({
+    const user = await db.select({
       id: users.id,
       username: users.username,
       displayName: users.displayName,
@@ -105,8 +105,8 @@ export async function requireAdmin(event: H3Event): Promise<SessionUser> {
   return user
 }
 
-export function assertEventMutable(eventId: number, user: SessionUser) {
-  const ev = db.select().from(events).where(eq(events.id, eventId)).get()
+export async function assertEventMutable(eventId: number, user: SessionUser) {
+  const ev = await db.select().from(events).where(eq(events.id, eventId)).get()
   if (!ev) {
     throw createError({ statusCode: 404, statusMessage: 'مراسم یافت نشد' })
   }

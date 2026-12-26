@@ -6,8 +6,8 @@ import { getSessionUser } from '../utils/auth'
 
 export default defineEventHandler(async (event) => {
   const user = await getSessionUser(event)
-  const appSettings = db.select().from(settings).where(eq(settings.id, 1)).get()
-  const allEvents = db.select().from(events).orderBy(desc(events.id)).all()
+  const appSettings = await db.select().from(settings).where(eq(settings.id, 1)).get()
+  const allEvents = await db.select().from(events).orderBy(desc(events.id)).all()
 
   if (!user) {
     return {

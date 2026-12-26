@@ -20,13 +20,13 @@ export default defineEventHandler(async (event) => {
     timeStr?: string
   }>(event)
 
-  const appSettings = db.select().from(settings).where(eq(settings.id, 1)).get()
+  const appSettings = await db.select().from(settings).where(eq(settings.id, 1)).get()
   const eventId = body.eventId || appSettings?.activeEventId
   if (!eventId) {
     throw createError({ statusCode: 400, statusMessage: 'مراسم فعال مشخص نیست' })
   }
 
-  assertEventMutable(eventId, user)
+  await assertEventMutable(eventId, user)
 
   const totalAmount = Math.round(Number(body.totalAmount))
   const initialPaidAmount = Math.max(0, Math.round(Number(body.initialPaidAmount ?? 0)))
@@ -55,7 +55,7 @@ export default defineEventHandler(async (event) => {
 
   const status = initialPaidAmount >= totalAmount ? 'settled' : 'open'
 
-  const created = db.insert(openAccounts).values({
+  const created = await db.insert(openAccounts).values({
     eventId,
     type: body.type,
     side,
@@ -74,7 +74,7 @@ export default defineEventHandler(async (event) => {
 
   // For loans, record the cash movement of the loan itself
   if (body.type === 'loan_given') {
-    db.insert(transactions).values({
+    await db.insert(transactions).values({
       eventId,
       currency: body.currency,
       direction: 'out',
@@ -89,7 +89,7 @@ export default defineEventHandler(async (event) => {
       createdAt: now
     }).run()
   } else if (body.type === 'loan_received') {
-    db.insert(transactions).values({
+    await db.insert(transactions).values({
       eventId,
       currency: body.currency,
       direction: 'in',
@@ -112,7 +112,7 @@ export default defineEventHandler(async (event) => {
         ? 'equipment_sale'
         : 'debt_payment'
 
-    db.insert(transactions).values({
+    await db.insert(transactions).values({
       eventId,
       currency: body.currency,
       direction,
@@ -128,7 +128,7 @@ export default defineEventHandler(async (event) => {
     }).run()
   }
 
-  db.insert(auditLogs).values({
+  await db.insert(auditLogs).values({
     userId: user.id,
     action: 'create_open_account',
     entity: 'open_accounts',

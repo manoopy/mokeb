@@ -26,8 +26,8 @@ export default defineEventHandler(async (event) => {
     if (body.activeEventId !== undefined) {
       updates.activeEventId = body.activeEventId
     }
-    db.update(settings).set(updates).where(eq(settings.id, 1)).run()
-    db.insert(auditLogs).values({
+    await db.update(settings).set(updates).where(eq(settings.id, 1)).run()
+    await db.insert(auditLogs).values({
       userId: admin.id,
       action: 'update_settings',
       entity: 'settings',
@@ -37,8 +37,8 @@ export default defineEventHandler(async (event) => {
     }).run()
   } else if (body.activeEventId !== undefined) {
     await requireUser(event)
-    db.update(settings).set({ activeEventId: body.activeEventId }).where(eq(settings.id, 1)).run()
+    await db.update(settings).set({ activeEventId: body.activeEventId }).where(eq(settings.id, 1)).run()
   }
 
-  return db.select().from(settings).where(eq(settings.id, 1)).get()
+  return await db.select().from(settings).where(eq(settings.id, 1)).get()
 })

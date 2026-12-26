@@ -11,23 +11,15 @@
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.0",
+    "@libsql/client": "^0.15.15",
     "@nuxt/ui": "^4.13.3",
-    "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
     "jalaali-js": "^1.2.8",
     "nuxt": "^4.7.1",
     "zod": "^4.1.12"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.15.0",
     "typescript": "^5.8.0"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "better-sqlite3",
-      "esbuild",
-      "@tailwindcss/oxide"
-    ]
   }
 }

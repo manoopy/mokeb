@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
   const now = Date.now()
 
   if (body.id) {
-    const existing = db.select().from(users).where(eq(users.id, body.id)).get()
+    const existing = await db.select().from(users).where(eq(users.id, body.id)).get()
     if (!existing) throw createError({ statusCode: 404, statusMessage: 'کاربر یافت نشد' })
 
     const updates: Partial<typeof users.$inferInsert> = {}
@@ -34,8 +34,8 @@ export default defineEventHandler(async (event) => {
       updates.passwordHash = hashPassword(body.password)
     }
 
-    db.update(users).set(updates).where(eq(users.id, body.id)).run()
-    db.insert(auditLogs).values({
+    await db.update(users).set(updates).where(eq(users.id, body.id)).run()
+    await db.insert(auditLogs).values({
       userId: admin.id,
       action: 'update_user',
       entity: 'users',
@@ -54,12 +54,12 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'نام کاربری، نام نمایشی و رمز عبور (حداقل ۴ کاراکتر) الزامی است' })
   }
 
-  const dup = db.select().from(users).where(eq(users.username, username)).get()
+  const dup = await db.select().from(users).where(eq(users.username, username)).get()
   if (dup) {
     throw createError({ statusCode: 409, statusMessage: 'این نام کاربری قبلاً ثبت شده است' })
   }
 
-  const created = db.insert(users).values({
+  const created = await db.insert(users).values({
     username,
     displayName,
     passwordHash: hashPassword(password),
@@ -74,7 +74,7 @@ export default defineEventHandler(async (event) => {
     isActive: users.isActive
   }).get()
 
-  db.insert(auditLogs).values({
+  await db.insert(auditLogs).values({
     userId: admin.id,
     action: 'create_user',
     entity: 'users',

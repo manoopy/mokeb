@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'شناسه متبرع نامعتبر است' })
   }
 
-  const donor = db.select().from(donors).where(eq(donors.id, id)).get()
+  const donor = await db.select().from(donors).where(eq(donors.id, id)).get()
   if (!donor) {
     throw createError({ statusCode: 404, statusMessage: 'متبرع یافت نشد' })
   }
@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
   const conditions = [eq(transactions.donorId, id)]
   if (eventId) conditions.push(eq(transactions.eventId, eventId))
 
-  const history = db.select().from(transactions).where(and(...conditions)).orderBy(desc(transactions.occurredAt)).all()
+  const history = await db.select().from(transactions).where(and(...conditions)).orderBy(desc(transactions.occurredAt)).all()
 
   return {
     donor,

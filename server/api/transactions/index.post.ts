@@ -20,13 +20,13 @@ export default defineEventHandler(async (event) => {
     timeStr?: string
   }>(event)
 
-  const appSettings = db.select().from(settings).where(eq(settings.id, 1)).get()
+  const appSettings = await db.select().from(settings).where(eq(settings.id, 1)).get()
   const eventId = body.eventId || appSettings?.activeEventId
   if (!eventId) {
     throw createError({ statusCode: 400, statusMessage: 'مراسم فعال مشخص نیست' })
   }
 
-  assertEventMutable(eventId, user)
+  await assertEventMutable(eventId, user)
 
   const amount = Math.round(Number(body.amount))
   if (!amount || amount <= 0 || Number.isNaN(amount)) {
@@ -45,11 +45,11 @@ export default defineEventHandler(async (event) => {
   let donorId = body.donorId ?? null
   if (body.category === 'donation' && !donorId) {
     // Auto-match existing donor by exact name or create a new donor record
-    const existingDonor = db.select().from(donors).where(eq(donors.name, personName)).get()
+    const existingDonor = await db.select().from(donors).where(eq(donors.name, personName)).get()
     if (existingDonor) {
       donorId = existingDonor.id
     } else {
-      const newDonor = db.insert(donors).values({
+      const newDonor = await db.insert(donors).values({
         name: personName,
         createdAt: Date.now()
       }).returning().get()
@@ -63,7 +63,7 @@ export default defineEventHandler(async (event) => {
     ? parseJalaliDateTimeToMs(body.jalaliDate, body.timeStr || defaultParts.timeStr)
     : { occurredAt: now, jalaliDate: defaultParts.jalaliDate }
 
-  const created = db.insert(transactions).values({
+  const created = await db.insert(transactions).values({
     eventId,
     currency: body.currency,
     direction: body.direction,
@@ -78,7 +78,7 @@ export default defineEventHandler(async (event) => {
     createdAt: now
   }).returning().get()
 
-  db.insert(auditLogs).values({
+  await db.insert(auditLogs).values({
     userId: user.id,
     action: 'create_transaction',
     entity: 'transactions',

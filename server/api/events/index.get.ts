@@ -6,5 +6,5 @@ import { requireUser } from '../../utils/auth'
 
 export default defineEventHandler(async (event) => {
   await requireUser(event)
-  return db.select().from(events).orderBy(desc(events.id)).all()
+  return await db.select().from(events).orderBy(desc(events.id)).all()
 })

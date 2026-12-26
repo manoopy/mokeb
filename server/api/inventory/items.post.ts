@@ -14,20 +14,20 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'نام کالا الزامی است' })
   }
 
-  const existing = db.select().from(inventoryItems).where(eq(inventoryItems.name, name)).get()
+  const existing = await db.select().from(inventoryItems).where(eq(inventoryItems.name, name)).get()
   if (existing) {
     throw createError({ statusCode: 409, statusMessage: 'این کالا قبلاً ثبت شده است' })
   }
 
   const now = Date.now()
-  const created = db.insert(inventoryItems).values({
+  const created = await db.insert(inventoryItems).values({
     name,
     unit,
     notes: body.notes?.trim() || '',
     createdAt: now
   }).returning().get()
 
-  db.insert(auditLogs).values({
+  await db.insert(auditLogs).values({
     userId: user.id,
     action: 'create_inventory_item',
     entity: 'inventory_items',

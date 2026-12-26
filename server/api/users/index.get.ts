@@ -6,7 +6,7 @@ import { requireAdmin } from '../../utils/auth'
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
-  return db.select({
+  return await db.select({
     id: users.id,
     username: users.username,
     displayName: users.displayName,

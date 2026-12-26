@@ -12,14 +12,14 @@ export default defineEventHandler(async (event) => {
   }
 
   const now = Date.now()
-  const created = db.insert(donors).values({
+  const created = await db.insert(donors).values({
     name,
     phone: body.phone?.trim() || '',
     notes: body.notes?.trim() || '',
     createdAt: now
   }).returning().get()
 
-  db.insert(auditLogs).values({
+  await db.insert(auditLogs).values({
     userId: user.id,
     action: 'create_donor',
     entity: 'donors',

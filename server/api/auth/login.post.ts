@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'نام کاربری و رمز عبور الزامی است' })
   }
 
-  const user = db.select().from(users).where(eq(users.username, username)).get()
+  const user = await db.select().from(users).where(eq(users.username, username)).get()
   if (!user || !user.isActive || !verifyPassword(password, user.passwordHash)) {
     throw createError({ statusCode: 401, statusMessage: 'نام کاربری یا رمز عبور اشتباه است' })
   }

@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'شناسه حساب نامعتبر است' })
   }
 
-  const account = db.select().from(openAccounts).where(eq(openAccounts.id, id)).get()
+  const account = await db.select().from(openAccounts).where(eq(openAccounts.id, id)).get()
   if (!account) {
     throw createError({ statusCode: 404, statusMessage: 'حساب یافت نشد' })
   }
@@ -34,9 +34,9 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: `مبلغ نمی‌تواند بیشتر از مانده حساب (${remaining}) باشد` })
   }
 
-  const appSettings = db.select().from(settings).where(eq(settings.id, 1)).get()
+  const appSettings = await db.select().from(settings).where(eq(settings.id, 1)).get()
   const cashEventId = body.eventId || appSettings?.activeEventId || account.eventId
-  assertEventMutable(cashEventId, user)
+  await assertEventMutable(cashEventId, user)
 
   const now = Date.now()
   const defaultParts = getJalaliParts(now)
@@ -51,7 +51,7 @@ export default defineEventHandler(async (event) => {
       ? 'debt_payment'
       : 'receivable_collection'
 
-  const tx = db.insert(transactions).values({
+  const tx = await db.insert(transactions).values({
     eventId: cashEventId,
     currency: account.currency,
     direction,
@@ -69,12 +69,12 @@ export default defineEventHandler(async (event) => {
   const newPaid = account.paidAmount + amount
   const newStatus = newPaid >= account.totalAmount ? 'settled' : 'open'
 
-  const updated = db.update(openAccounts).set({
+  const updated = await db.update(openAccounts).set({
     paidAmount: newPaid,
     status: newStatus
   }).where(eq(openAccounts.id, account.id)).returning().get()
 
-  db.insert(auditLogs).values({
+  await db.insert(auditLogs).values({
     userId: user.id,
     action: 'pay_open_account',
     entity: 'open_accounts',

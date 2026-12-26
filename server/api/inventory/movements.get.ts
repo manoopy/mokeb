@@ -7,7 +7,7 @@ import { requireUser } from '../../utils/auth'
 export default defineEventHandler(async (event) => {
   await requireUser(event)
   const q = getQuery(event)
-  const appSettings = db.select().from(settings).where(eq(settings.id, 1)).get()
+  const appSettings = await db.select().from(settings).where(eq(settings.id, 1)).get()
   const eventId = q.eventId ? Number(q.eventId) : (appSettings?.activeEventId ?? 1)
 
   const conditions: SQL[] = [eq(inventoryMovements.eventId, eventId)]
@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
     conditions.push(eq(inventoryMovements.type, String(q.type) as 'in' | 'out'))
   }
 
-  return db
+  return await db
     .select({
       id: inventoryMovements.id,
       eventId: inventoryMovements.eventId,

@@ -7,7 +7,7 @@ import { requireUser } from '../../utils/auth'
 export default defineEventHandler(async (event) => {
   await requireUser(event)
   const q = getQuery(event)
-  const appSettings = db.select().from(settings).where(eq(settings.id, 1)).get()
+  const appSettings = await db.select().from(settings).where(eq(settings.id, 1)).get()
   const eventId = q.eventId && q.eventId !== 'all' ? Number(q.eventId) : (q.eventId === 'all' ? null : (appSettings?.activeEventId ?? 1))
 
   const conditions: SQL[] = []
@@ -47,8 +47,8 @@ export default defineEventHandler(async (event) => {
     .leftJoin(events, eq(openAccounts.eventId, events.id))
 
   const items = conditions.length > 0
-    ? baseQuery.where(and(...conditions)).orderBy(desc(openAccounts.occurredAt), desc(openAccounts.id)).all()
-    : baseQuery.orderBy(desc(openAccounts.occurredAt), desc(openAccounts.id)).all()
+    ? await baseQuery.where(and(...conditions)).orderBy(desc(openAccounts.occurredAt), desc(openAccounts.id)).all()
+    : await baseQuery.orderBy(desc(openAccounts.occurredAt), desc(openAccounts.id)).all()
 
   const summary = {
     receivable: { IRR: 0, USD: 0, IQD: 0 },

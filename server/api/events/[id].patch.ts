@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'شناسه مراسم نامعتبر است' })
   }
 
-  const existing = db.select().from(events).where(eq(events.id, id)).get()
+  const existing = await db.select().from(events).where(eq(events.id, id)).get()
   if (!existing) {
     throw createError({ statusCode: 404, statusMessage: 'مراسم یافت نشد' })
   }
@@ -29,9 +29,9 @@ export default defineEventHandler(async (event) => {
   if (body.description !== undefined) updates.description = body.description.trim()
   if (body.isLocked !== undefined) updates.isLocked = body.isLocked
 
-  const updated = db.update(events).set(updates).where(eq(events.id, id)).returning().get()
+  const updated = await db.update(events).set(updates).where(eq(events.id, id)).returning().get()
 
-  db.insert(auditLogs).values({
+  await db.insert(auditLogs).values({
     userId: admin.id,
     action: body.isLocked !== undefined ? (body.isLocked ? 'lock_event' : 'unlock_event') : 'update_event',
     entity: 'events',

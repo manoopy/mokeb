@@ -8,7 +8,7 @@ import { toAsciiDigits } from '../../../shared/utils/format'
 export default defineEventHandler(async (event) => {
   await requireUser(event)
   const q = getQuery(event)
-  const appSettings = db.select().from(settings).where(eq(settings.id, 1)).get()
+  const appSettings = await db.select().from(settings).where(eq(settings.id, 1)).get()
   const eventId = q.eventId ? Number(q.eventId) : (appSettings?.activeEventId ?? 1)
 
   const conditions: SQL[] = [eq(transactions.eventId, eventId)]
@@ -34,7 +34,7 @@ export default defineEventHandler(async (event) => {
     if (orCond) conditions.push(orCond)
   }
 
-  const rows = db
+  const rows = await db
     .select({
       id: transactions.id,
       eventId: transactions.eventId,

@@ -11,28 +11,28 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'شناسه تراکنش نامعتبر است' })
   }
 
-  const tx = db.select().from(transactions).where(eq(transactions.id, id)).get()
+  const tx = await db.select().from(transactions).where(eq(transactions.id, id)).get()
   if (!tx) {
     throw createError({ statusCode: 404, statusMessage: 'تراکنش یافت نشد' })
   }
 
-  assertEventMutable(tx.eventId, admin)
+  await assertEventMutable(tx.eventId, admin)
 
   // If linked to an open account, roll back paidAmount
   if (tx.openAccountId) {
-    const oa = db.select().from(openAccounts).where(eq(openAccounts.id, tx.openAccountId)).get()
+    const oa = await db.select().from(openAccounts).where(eq(openAccounts.id, tx.openAccountId)).get()
     if (oa) {
       const nextPaid = Math.max(0, oa.paidAmount - tx.amount)
-      db.update(openAccounts).set({
+      await db.update(openAccounts).set({
         paidAmount: nextPaid,
         status: nextPaid >= oa.totalAmount ? 'settled' : 'open'
       }).where(eq(openAccounts.id, oa.id)).run()
     }
   }
 
-  db.delete(transactions).where(eq(transactions.id, id)).run()
+  await db.delete(transactions).where(eq(transactions.id, id)).run()
 
-  db.insert(auditLogs).values({
+  await db.insert(auditLogs).values({
     userId: admin.id,
     action: 'delete_transaction',
     entity: 'transactions',

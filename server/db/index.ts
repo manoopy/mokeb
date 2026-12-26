@@ -1,35 +1,51 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import Database from 'better-sqlite3'
-import { drizzle } from 'drizzle-orm/better-sqlite3'
+import { createClient } from '@libsql/client'
+import { drizzle } from 'drizzle-orm/libsql'
 import * as schema from './schema'
 import { hashPassword } from '../utils/auth'
 
-const dbPath = process.env.DB_PATH || './data/mokeb.db'
-const resolvedPath = path.resolve(process.cwd(), dbPath)
-fs.mkdirSync(path.dirname(resolvedPath), { recursive: true })
+const tursoUrl = process.env.TURSO_DATABASE_URL
+const tursoToken = process.env.TURSO_AUTH_TOKEN
 
-export const sqlite = new Database(resolvedPath)
-sqlite.pragma('journal_mode = WAL')
-sqlite.pragma('foreign_keys = ON')
+let clientUrl: string
+if (tursoUrl) {
+  clientUrl = tursoUrl
+} else {
+  const dbPath = process.env.DB_PATH || './data/mokeb.db'
+  const resolvedPath = path.resolve(process.cwd(), dbPath)
+  fs.mkdirSync(path.dirname(resolvedPath), { recursive: true })
+  clientUrl = `file:${resolvedPath}`
+}
 
-export const db = drizzle(sqlite, { schema })
+export const libsqlClient = createClient({
+  url: clientUrl,
+  authToken: tursoToken || undefined
+})
 
-let initialized = false
+export const db = drizzle(libsqlClient, { schema })
 
-export function ensureDatabaseReady() {
-  if (initialized) return
-  initialized = true
+let readyPromise: Promise<void> | null = null
 
-  sqlite.exec(`
-    CREATE TABLE IF NOT EXISTS settings (
+export function ensureDatabaseReady(): Promise<void> {
+  if (!readyPromise) {
+    readyPromise = initDb().catch((err) => {
+      readyPromise = null
+      throw err
+    })
+  }
+  return readyPromise
+}
+
+async function initDb() {
+  const statements = [
+    `CREATE TABLE IF NOT EXISTS settings (
       id INTEGER PRIMARY KEY,
       mokeb_name TEXT NOT NULL DEFAULT 'موکب حضرت ابوالفضل (ع) - نجف اشرف',
       logo_data_url TEXT,
       active_event_id INTEGER
-    );
-
-    CREATE TABLE IF NOT EXISTS users (
+    )`,
+    `CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       username TEXT NOT NULL UNIQUE,
       display_name TEXT NOT NULL,
@@ -37,26 +53,23 @@ export function ensureDatabaseReady() {
       role TEXT NOT NULL DEFAULT 'operator',
       is_active INTEGER NOT NULL DEFAULT 1,
       created_at INTEGER NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS events (
+    )`,
+    `CREATE TABLE IF NOT EXISTS events (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       year TEXT NOT NULL,
       description TEXT,
       is_locked INTEGER NOT NULL DEFAULT 0,
       created_at INTEGER NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS donors (
+    )`,
+    `CREATE TABLE IF NOT EXISTS donors (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       phone TEXT,
       notes TEXT,
       created_at INTEGER NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS open_accounts (
+    )`,
+    `CREATE TABLE IF NOT EXISTS open_accounts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       event_id INTEGER NOT NULL REFERENCES events(id),
       type TEXT NOT NULL,
@@ -72,9 +85,8 @@ export function ensureDatabaseReady() {
       jalali_date TEXT NOT NULL,
       created_by_id INTEGER REFERENCES users(id),
       created_at INTEGER NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS transactions (
+    )`,
+    `CREATE TABLE IF NOT EXISTS transactions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       event_id INTEGER NOT NULL REFERENCES events(id),
       currency TEXT NOT NULL,
@@ -89,17 +101,15 @@ export function ensureDatabaseReady() {
       jalali_date TEXT NOT NULL,
       created_by_id INTEGER REFERENCES users(id),
       created_at INTEGER NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS inventory_items (
+    )`,
+    `CREATE TABLE IF NOT EXISTS inventory_items (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL UNIQUE,
       unit TEXT NOT NULL DEFAULT 'کیلوگرم',
       notes TEXT,
       created_at INTEGER NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS inventory_movements (
+    )`,
+    `CREATE TABLE IF NOT EXISTS inventory_movements (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       event_id INTEGER NOT NULL REFERENCES events(id),
       item_id INTEGER NOT NULL REFERENCES inventory_items(id),
@@ -116,9 +126,8 @@ export function ensureDatabaseReady() {
       jalali_date TEXT NOT NULL,
       created_by_id INTEGER REFERENCES users(id),
       created_at INTEGER NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS audit_logs (
+    )`,
+    `CREATE TABLE IF NOT EXISTS audit_logs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER REFERENCES users(id),
       action TEXT NOT NULL,
@@ -126,57 +135,66 @@ export function ensureDatabaseReady() {
       entity_id INTEGER,
       details TEXT,
       created_at INTEGER NOT NULL
-    );
-  `)
+    )`
+  ]
+
+  for (const sql of statements) {
+    await libsqlClient.execute(sql)
+  }
 
   const now = Date.now()
 
-  // Seed default users if none exist
-  const userCount = sqlite.prepare('SELECT COUNT(*) as c FROM users').get() as { c: number }
-  if (userCount.c === 0) {
-    const insertUser = sqlite.prepare(
-      'INSERT INTO users (username, display_name, password_hash, role, is_active, created_at) VALUES (?, ?, ?, ?, 1, ?)'
-    )
-    insertUser.run('admin', 'مدیر موکب', hashPassword('admin1234'), 'admin', now)
-    insertUser.run('operator', 'حسابدار موکب', hashPassword('123456'), 'operator', now)
+  const userRes = await libsqlClient.execute('SELECT COUNT(*) as c FROM users')
+  const userCount = Number(userRes.rows[0]?.c ?? 0)
+  if (userCount === 0) {
+    await libsqlClient.execute({
+      sql: 'INSERT INTO users (username, display_name, password_hash, role, is_active, created_at) VALUES (?, ?, ?, ?, 1, ?)',
+      args: ['admin', 'مدیر موکب', hashPassword('admin1234'), 'admin', now]
+    })
+    await libsqlClient.execute({
+      sql: 'INSERT INTO users (username, display_name, password_hash, role, is_active, created_at) VALUES (?, ?, ?, ?, 1, ?)',
+      args: ['operator', 'حسابدار موکب', hashPassword('123456'), 'operator', now]
+    })
   }
 
-  // Seed default event if none exist
-  const eventCount = sqlite.prepare('SELECT COUNT(*) as c FROM events').get() as { c: number }
+  const eventRes = await libsqlClient.execute('SELECT COUNT(*) as c FROM events')
+  const eventCount = Number(eventRes.rows[0]?.c ?? 0)
   let activeEventId = 1
-  if (eventCount.c === 0) {
-    const info = sqlite.prepare(
-      'INSERT INTO events (name, year, description, is_locked, created_at) VALUES (?, ?, ?, 0, ?)'
-    ).run('اربعین ۱۴۰۴', '۱۴۰۴', 'حسابداری مراسم اربعین حسینی ۱۴۰۴ - نجف اشرف', now)
-    activeEventId = Number(info.lastInsertRowid)
+  if (eventCount === 0) {
+    const info = await libsqlClient.execute({
+      sql: 'INSERT INTO events (name, year, description, is_locked, created_at) VALUES (?, ?, ?, 0, ?)',
+      args: ['اربعین ۱۴۰۴', '۱۴۰۴', 'حسابداری مراسم اربعین حسینی ۱۴۰۴ - نجف اشرف', now]
+    })
+    activeEventId = Number(info.lastInsertRowid ?? 1)
   } else {
-    const firstEv = sqlite.prepare('SELECT id FROM events ORDER BY id DESC LIMIT 1').get() as { id: number }
-    activeEventId = firstEv.id
+    const firstEv = await libsqlClient.execute('SELECT id FROM events ORDER BY id DESC LIMIT 1')
+    activeEventId = Number(firstEv.rows[0]?.id ?? 1)
   }
 
-  // Seed settings
-  const settingsRow = sqlite.prepare('SELECT id FROM settings WHERE id = 1').get()
-  if (!settingsRow) {
-    sqlite.prepare(
-      'INSERT INTO settings (id, mokeb_name, logo_data_url, active_event_id) VALUES (1, ?, NULL, ?)'
-    ).run('موکب حضرت ابوالفضل (ع) - نجف اشرف', activeEventId)
+  const settingsRes = await libsqlClient.execute('SELECT id FROM settings WHERE id = 1')
+  if (settingsRes.rows.length === 0) {
+    await libsqlClient.execute({
+      sql: 'INSERT INTO settings (id, mokeb_name, logo_data_url, active_event_id) VALUES (1, ?, NULL, ?)',
+      args: ['موکب حضرت ابوالفضل (ع) - نجف اشرف', activeEventId]
+    })
   }
 
-  // Seed common inventory items
-  const invCount = sqlite.prepare('SELECT COUNT(*) as c FROM inventory_items').get() as { c: number }
-  if (invCount.c === 0) {
-    const insItem = sqlite.prepare('INSERT INTO inventory_items (name, unit, notes, created_at) VALUES (?, ?, ?, ?)')
-    insItem.run('برنج', 'کیلوگرم', 'برنج مصرفی اطعام', now)
-    insItem.run('گوجه فرنگی', 'کیلوگرم', '', now)
-    insItem.run('شکر', 'کیلوگرم', '', now)
-    insItem.run('روغن', 'لیتر', '', now)
-    insItem.run('پیاز', 'کیلوگرم', '', now)
-    insItem.run('سیب زمینی', 'کیلوگرم', '', now)
+  const invRes = await libsqlClient.execute('SELECT COUNT(*) as c FROM inventory_items')
+  const invCount = Number(invRes.rows[0]?.c ?? 0)
+  if (invCount === 0) {
+    const defaults = [
+      ['برنج', 'کیلوگرم', 'برنج مصرفی اطعام'],
+      ['گوجه فرنگی', 'کیلوگرم', ''],
+      ['شکر', 'کیلوگرم', ''],
+      ['روغن', 'لیتر', ''],
+      ['پیاز', 'کیلوگرم', ''],
+      ['سیب زمینی', 'کیلوگرم', '']
+    ]
+    for (const [name, unit, notes] of defaults) {
+      await libsqlClient.execute({
+        sql: 'INSERT INTO inventory_items (name, unit, notes, created_at) VALUES (?, ?, ?, ?)',
+        args: [name!, unit!, notes!, now]
+      })
+    }
   }
 }
-
-export function getDbPath() {
-  return resolvedPath
-}
-
-ensureDatabaseReady()

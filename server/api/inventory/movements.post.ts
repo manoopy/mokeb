@@ -1,6 +1,6 @@
 import { defineEventHandler, readBody, createError } from 'h3'
 import { eq } from 'drizzle-orm'
-import { db, sqlite } from '../../db'
+import { db, libsqlClient } from '../../db'
 import { inventoryMovements, inventoryItems, openAccounts, transactions, settings, auditLogs } from '../../db/schema'
 import { requireUser, assertEventMutable } from '../../utils/auth'
 import { parseJalaliDateTimeToMs, getJalaliParts } from '../../../shared/utils/format'
@@ -23,14 +23,14 @@ export default defineEventHandler(async (event) => {
     timeStr?: string
   }>(event)
 
-  const appSettings = db.select().from(settings).where(eq(settings.id, 1)).get()
+  const appSettings = await db.select().from(settings).where(eq(settings.id, 1)).get()
   const eventId = body.eventId || appSettings?.activeEventId
   if (!eventId) {
     throw createError({ statusCode: 400, statusMessage: 'مراسم فعال مشخص نیست' })
   }
-  assertEventMutable(eventId, user)
+  await assertEventMutable(eventId, user)
 
-  const item = db.select().from(inventoryItems).where(eq(inventoryItems.id, Number(body.itemId))).get()
+  const item = await db.select().from(inventoryItems).where(eq(inventoryItems.id, Number(body.itemId))).get()
   if (!item) {
     throw createError({ statusCode: 404, statusMessage: 'کالا یافت نشد' })
   }
@@ -41,15 +41,17 @@ export default defineEventHandler(async (event) => {
   }
 
   if (body.type === 'out') {
-    const stockRow = sqlite.prepare(`
-      SELECT COALESCE(SUM(CASE WHEN type = 'in' THEN quantity ELSE -quantity END), 0) as remaining
-      FROM inventory_movements
-      WHERE event_id = ? AND item_id = ?
-    `).get(eventId, item.id) as { remaining: number }
-    if (quantity > (stockRow?.remaining ?? 0)) {
+    const stockRes = await libsqlClient.execute({
+      sql: `SELECT COALESCE(SUM(CASE WHEN type = 'in' THEN quantity ELSE -quantity END), 0) as remaining
+            FROM inventory_movements
+            WHERE event_id = ? AND item_id = ?`,
+      args: [eventId, item.id]
+    })
+    const remaining = Number(stockRes.rows[0]?.remaining ?? 0)
+    if (quantity > remaining) {
       throw createError({
         statusCode: 400,
-        statusMessage: `موجودی انبار کافی نیست (موجودی فعلی ${item.name}: ${stockRow?.remaining ?? 0} ${item.unit})`
+        statusMessage: `موجودی انبار کافی نیست (موجودی فعلی ${item.name}: ${remaining} ${item.unit})`
       })
     }
   }
@@ -73,7 +75,7 @@ export default defineEventHandler(async (event) => {
 
   if (body.type === 'in' && totalPrice && totalPrice > 0 && paymentStatus !== 'none') {
     if (paymentStatus === 'paid') {
-      db.insert(transactions).values({
+      await db.insert(transactions).values({
         eventId,
         currency,
         direction: 'out',
@@ -91,7 +93,7 @@ export default defineEventHandler(async (event) => {
       if (paidNow > totalPrice) {
         throw createError({ statusCode: 400, statusMessage: 'مبلغ پرداخت‌شده نمی‌تواند از جمع کل فاکتور بیشتر باشد' })
       }
-      const oa = db.insert(openAccounts).values({
+      const oa = await db.insert(openAccounts).values({
         eventId,
         type: 'unpaid_invoice',
         side: 'payable',
@@ -110,7 +112,7 @@ export default defineEventHandler(async (event) => {
       openAccountId = oa.id
 
       if (paidNow > 0) {
-        db.insert(transactions).values({
+        await db.insert(transactions).values({
           eventId,
           currency,
           direction: 'out',
@@ -128,7 +130,7 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  const created = db.insert(inventoryMovements).values({
+  const created = await db.insert(inventoryMovements).values({
     eventId,
     itemId: item.id,
     type: body.type,
@@ -146,7 +148,7 @@ export default defineEventHandler(async (event) => {
     createdAt: now
   }).returning().get()
 
-  db.insert(auditLogs).values({
+  await db.insert(auditLogs).values({
     userId: user.id,
     action: body.type === 'in' ? 'inventory_in' : 'inventory_out',
     entity: 'inventory_movements',

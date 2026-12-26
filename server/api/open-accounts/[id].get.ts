@@ -11,12 +11,12 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'شناسه حساب نامعتبر است' })
   }
 
-  const account = db.select().from(openAccounts).where(eq(openAccounts.id, id)).get()
+  const account = await db.select().from(openAccounts).where(eq(openAccounts.id, id)).get()
   if (!account) {
     throw createError({ statusCode: 404, statusMessage: 'حساب باز یافت نشد' })
   }
 
-  const payments = db
+  const payments = await db
     .select()
     .from(transactions)
     .where(eq(transactions.openAccountId, id))
