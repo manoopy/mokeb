@@ -48,10 +48,10 @@
     <UCard class="no-print">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <UFormField label="از تاریخ (شمسی)">
-          <UInput v-model="fromDate" placeholder="مثلاً 1404/05/01" dir="ltr" class="w-full" />
+          <JalaliDatePicker v-model="fromDate" placeholder="از تاریخ..." clearable />
         </UFormField>
         <UFormField label="تا تاریخ (شمسی)">
-          <UInput v-model="toDate" placeholder="مثلاً 1404/05/30" dir="ltr" class="w-full" />
+          <JalaliDatePicker v-model="toDate" placeholder="تا تاریخ..." clearable />
         </UFormField>
         <UFormField label="نوع تراکنش">
           <USelect
@@ -218,10 +218,10 @@
 
           <div class="grid grid-cols-2 gap-3">
             <UFormField label="تاریخ شمسی">
-              <UInput v-model="form.jalaliDate" dir="ltr" class="w-full" />
+              <JalaliDatePicker v-model="form.jalaliDate" />
             </UFormField>
             <UFormField label="ساعت">
-              <UInput v-model="form.timeStr" dir="ltr" class="w-full" />
+              <TimePickerInput v-model="form.timeStr" />
             </UFormField>
           </div>
 
@@ -285,10 +285,10 @@
 
           <div class="grid grid-cols-2 gap-3">
             <UFormField label="تاریخ شمسی">
-              <UInput v-model="exchangeForm.jalaliDate" dir="ltr" class="w-full" />
+              <JalaliDatePicker v-model="exchangeForm.jalaliDate" />
             </UFormField>
             <UFormField label="ساعت">
-              <UInput v-model="exchangeForm.timeStr" dir="ltr" class="w-full" />
+              <TimePickerInput v-model="exchangeForm.timeStr" />
             </UFormField>
           </div>
 

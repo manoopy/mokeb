@@ -226,15 +226,15 @@
 
           <div class="grid grid-cols-2 gap-3">
             <UFormField label="تاریخ شمسی">
-              <UInput v-model="createForm.jalaliDate" dir="ltr" class="w-full" />
+              <JalaliDatePicker v-model="createForm.jalaliDate" />
             </UFormField>
             <UFormField label="ساعت">
-              <UInput v-model="createForm.timeStr" dir="ltr" class="w-full" />
+              <TimePickerInput v-model="createForm.timeStr" />
             </UFormField>
           </div>
 
-          <UFormField label="تاریخ سررسید / یادآور (اختیاری - مثلاً 1404/06/15)">
-            <UInput v-model="createForm.dueJalaliDate" placeholder="1404/06/15" dir="ltr" class="w-full" />
+          <UFormField label="تاریخ سررسید / یادآور (اختیاری)">
+            <JalaliDatePicker v-model="createForm.dueJalaliDate" placeholder="انتخاب تاریخ سررسید..." clearable />
           </UFormField>
 
           <UFormField label="توضیحات">
@@ -269,10 +269,10 @@
           </UFormField>
           <div class="grid grid-cols-2 gap-3">
             <UFormField label="تاریخ شمسی">
-              <UInput v-model="payForm.jalaliDate" dir="ltr" class="w-full" />
+              <JalaliDatePicker v-model="payForm.jalaliDate" />
             </UFormField>
             <UFormField label="ساعت">
-              <UInput v-model="payForm.timeStr" dir="ltr" class="w-full" />
+              <TimePickerInput v-model="payForm.timeStr" />
             </UFormField>
           </div>
           <UFormField label="توضیحات">
@@ -330,7 +330,7 @@
             <MoneyInput v-model="editForm.totalAmount" required />
           </UFormField>
           <UFormField label="تاریخ سررسید / یادآور (اختیاری)">
-            <UInput v-model="editForm.dueJalaliDate" placeholder="1404/06/15" dir="ltr" class="w-full" />
+            <JalaliDatePicker v-model="editForm.dueJalaliDate" placeholder="انتخاب تاریخ سررسید..." clearable />
           </UFormField>
           <UFormField label="توضیحات">
             <UTextarea v-model="editForm.notes" class="w-full" />

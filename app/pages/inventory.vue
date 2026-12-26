@@ -226,10 +226,10 @@
 
           <div class="grid grid-cols-2 gap-3">
             <UFormField label="تاریخ شمسی">
-              <UInput v-model="moveForm.jalaliDate" dir="ltr" class="w-full" />
+              <JalaliDatePicker v-model="moveForm.jalaliDate" />
             </UFormField>
             <UFormField label="ساعت">
-              <UInput v-model="moveForm.timeStr" dir="ltr" class="w-full" />
+              <TimePickerInput v-model="moveForm.timeStr" />
             </UFormField>
           </div>
 
@@ -349,10 +349,10 @@
 
           <div class="grid grid-cols-2 gap-3">
             <UFormField label="تاریخ شمسی">
-              <UInput v-model="invoiceForm.jalaliDate" dir="ltr" class="w-full" />
+              <JalaliDatePicker v-model="invoiceForm.jalaliDate" />
             </UFormField>
             <UFormField label="ساعت">
-              <UInput v-model="invoiceForm.timeStr" dir="ltr" class="w-full" />
+              <TimePickerInput v-model="invoiceForm.timeStr" />
             </UFormField>
           </div>
 

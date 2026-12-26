@@ -129,10 +129,10 @@
           </div>
           <div class="grid grid-cols-2 gap-3">
             <UFormField label="تاریخ شمسی">
-              <UInput v-model="donateForm.jalaliDate" dir="ltr" class="w-full" />
+              <JalaliDatePicker v-model="donateForm.jalaliDate" />
             </UFormField>
             <UFormField label="ساعت">
-              <UInput v-model="donateForm.timeStr" dir="ltr" class="w-full" />
+              <TimePickerInput v-model="donateForm.timeStr" />
             </UFormField>
           </div>
           <UFormField label="توضیحات">
