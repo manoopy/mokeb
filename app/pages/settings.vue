@@ -187,9 +187,19 @@
               {{ u.role === 'admin' ? 'مدیر' : 'کاربر محدود' }}
             </UBadge>
           </div>
-          <UBadge :color="u.isActive ? 'success' : 'error'" variant="soft" size="xs">
-            {{ u.isActive ? 'فعال' : 'غیرفعال' }}
-          </UBadge>
+          <div class="flex items-center gap-2">
+            <UBadge :color="u.isActive ? 'success' : 'error'" variant="soft" size="xs">
+              {{ u.isActive ? 'فعال' : 'غیرفعال' }}
+            </UBadge>
+            <UButton
+              size="xs"
+              variant="ghost"
+              color="neutral"
+              icon="i-lucide-key-round"
+              label="تغییر رمز / ویرایش"
+              @click="openEditUser(u)"
+            />
+          </div>
         </div>
       </div>
     </UCard>
@@ -272,6 +282,36 @@
           <div class="flex justify-end gap-2">
             <UButton color="neutral" variant="ghost" label="انصراف" @click="userModalOpen = false" />
             <UButton type="submit" color="primary" :loading="saving" label="ایجاد کاربر" />
+          </div>
+        </form>
+      </template>
+    </UModal>
+
+    <!-- Edit User / Change Password Modal -->
+    <UModal v-model:open="editUserModalOpen" :title="`ویرایش کاربر: ${editUserForm.username}`">
+      <template #body>
+        <form class="space-y-4" @submit.prevent="updateUser">
+          <UFormField label="نام نمایشی">
+            <UInput v-model="editUserForm.displayName" class="w-full" required />
+          </UFormField>
+          <UFormField label="رمز عبور جدید (در صورت عدم تغییر خالی بگذارید)">
+            <UInput v-model="editUserForm.password" type="password" dir="ltr" placeholder="حداقل ۴ کاراکتر" class="w-full" />
+          </UFormField>
+          <UFormField label="وضعیت حساب">
+            <USelect
+              v-model="editUserForm.isActive"
+              :items="[
+                { label: 'فعال', value: true },
+                { label: 'غیرفعال', value: false }
+              ]"
+              value-key="value"
+              label-key="label"
+              class="w-full"
+            />
+          </UFormField>
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="ghost" label="انصراف" @click="editUserModalOpen = false" />
+            <UButton type="submit" color="primary" :loading="saving" label="ذخیره تغییرات" />
           </div>
         </form>
       </template>
@@ -377,6 +417,47 @@ async function createUser() {
     newUser.displayName = ''
     newUser.username = ''
     newUser.password = ''
+  } catch (err: unknown) {
+    const e = err as { data?: { statusMessage?: string } }
+    toast.add({ title: e?.data?.statusMessage || 'خطا', color: 'error' })
+  } finally {
+    saving.value = false
+  }
+}
+
+const editUserModalOpen = ref(false)
+const editUserForm = reactive({
+  id: 0,
+  username: '',
+  displayName: '',
+  password: '',
+  isActive: true
+})
+
+function openEditUser(u: { id: number; username: string; displayName: string; isActive: boolean }) {
+  editUserForm.id = u.id
+  editUserForm.username = u.username
+  editUserForm.displayName = u.displayName
+  editUserForm.password = ''
+  editUserForm.isActive = u.isActive
+  editUserModalOpen.value = true
+}
+
+async function updateUser() {
+  saving.value = true
+  try {
+    await $fetch('/api/users', {
+      method: 'POST',
+      body: {
+        id: editUserForm.id,
+        displayName: editUserForm.displayName,
+        isActive: editUserForm.isActive,
+        password: editUserForm.password.trim() || undefined
+      }
+    })
+    await refreshUsers()
+    toast.add({ title: 'اطلاعات کاربر بروزرسانی شد', color: 'success' })
+    editUserModalOpen.value = false
   } catch (err: unknown) {
     const e = err as { data?: { statusMessage?: string } }
     toast.add({ title: e?.data?.statusMessage || 'خطا', color: 'error' })

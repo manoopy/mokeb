@@ -63,11 +63,6 @@
           label="ورود به سامانه"
         />
       </form>
-
-      <div class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 space-y-1">
-        <div>حساب پیش‌فرض مدیر: <code class="font-mono">admin</code> / رمز: <code class="font-mono">admin1234</code></div>
-        <div>حساب پیش‌فرض کاربر محدود: <code class="font-mono">operator</code> / رمز: <code class="font-mono">123456</code></div>
-      </div>
     </UCard>
   </div>
 </template>
