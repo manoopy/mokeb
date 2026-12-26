@@ -224,14 +224,9 @@
             <MoneyInput v-model="createForm.initialPaidAmount" :currency="createForm.currency" />
           </UFormField>
 
-          <div class="grid grid-cols-2 gap-3">
-            <UFormField label="تاریخ شمسی">
-              <JalaliDatePicker v-model="createForm.jalaliDate" />
-            </UFormField>
-            <UFormField label="ساعت">
-              <TimePickerInput v-model="createForm.timeStr" />
-            </UFormField>
-          </div>
+          <UFormField label="تاریخ شمسی">
+            <JalaliDatePicker v-model="createForm.jalaliDate" />
+          </UFormField>
 
           <UFormField label="تاریخ سررسید / یادآور (اختیاری)">
             <JalaliDatePicker v-model="createForm.dueJalaliDate" placeholder="انتخاب تاریخ سررسید..." clearable />
@@ -267,14 +262,9 @@
               required
             />
           </UFormField>
-          <div class="grid grid-cols-2 gap-3">
-            <UFormField label="تاریخ شمسی">
-              <JalaliDatePicker v-model="payForm.jalaliDate" />
-            </UFormField>
-            <UFormField label="ساعت">
-              <TimePickerInput v-model="payForm.timeStr" />
-            </UFormField>
-          </div>
+          <UFormField label="تاریخ شمسی">
+            <JalaliDatePicker v-model="payForm.jalaliDate" />
+          </UFormField>
           <UFormField label="توضیحات">
             <UTextarea v-model="payForm.description" class="w-full" />
           </UFormField>

@@ -216,14 +216,9 @@
             <MoneyInput v-model="form.amount" :currency="form.currency" placeholder="مثلاً 200" required />
           </UFormField>
 
-          <div class="grid grid-cols-2 gap-3">
-            <UFormField label="تاریخ شمسی">
-              <JalaliDatePicker v-model="form.jalaliDate" />
-            </UFormField>
-            <UFormField label="ساعت">
-              <TimePickerInput v-model="form.timeStr" />
-            </UFormField>
-          </div>
+          <UFormField label="تاریخ شمسی">
+            <JalaliDatePicker v-model="form.jalaliDate" />
+          </UFormField>
 
           <UFormField label="توضیحات">
             <UTextarea v-model="form.description" placeholder="شرح اختیاری..." class="w-full" />
@@ -283,14 +278,9 @@
             <UInput v-model="exchangeForm.exchangeOffice" placeholder="مثلاً صرافی نجف" class="w-full" />
           </UFormField>
 
-          <div class="grid grid-cols-2 gap-3">
-            <UFormField label="تاریخ شمسی">
-              <JalaliDatePicker v-model="exchangeForm.jalaliDate" />
-            </UFormField>
-            <UFormField label="ساعت">
-              <TimePickerInput v-model="exchangeForm.timeStr" />
-            </UFormField>
-          </div>
+          <UFormField label="تاریخ شمسی">
+            <JalaliDatePicker v-model="exchangeForm.jalaliDate" />
+          </UFormField>
 
           <UFormField label="توضیحات">
             <UTextarea v-model="exchangeForm.description" class="w-full" />

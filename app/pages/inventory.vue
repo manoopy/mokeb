@@ -224,14 +224,9 @@
             </UFormField>
           </template>
 
-          <div class="grid grid-cols-2 gap-3">
-            <UFormField label="تاریخ شمسی">
-              <JalaliDatePicker v-model="moveForm.jalaliDate" />
-            </UFormField>
-            <UFormField label="ساعت">
-              <TimePickerInput v-model="moveForm.timeStr" />
-            </UFormField>
-          </div>
+          <UFormField label="تاریخ شمسی">
+            <JalaliDatePicker v-model="moveForm.jalaliDate" />
+          </UFormField>
 
           <UFormField label="توضیحات">
             <UTextarea v-model="moveForm.description" class="w-full" />
@@ -347,14 +342,9 @@
             <MoneyInput v-model="invoiceForm.paidNow" :currency="invoiceForm.currency" />
           </UFormField>
 
-          <div class="grid grid-cols-2 gap-3">
-            <UFormField label="تاریخ شمسی">
-              <JalaliDatePicker v-model="invoiceForm.jalaliDate" />
-            </UFormField>
-            <UFormField label="ساعت">
-              <TimePickerInput v-model="invoiceForm.timeStr" />
-            </UFormField>
-          </div>
+          <UFormField label="تاریخ شمسی">
+            <JalaliDatePicker v-model="invoiceForm.jalaliDate" />
+          </UFormField>
 
           <div class="flex justify-end gap-2">
             <UButton color="neutral" variant="ghost" label="انصراف" @click="invoiceModalOpen = false" />

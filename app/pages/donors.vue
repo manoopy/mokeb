@@ -127,14 +127,9 @@
               <MoneyInput v-model="donateForm.amount" :currency="donateForm.currency" required />
             </UFormField>
           </div>
-          <div class="grid grid-cols-2 gap-3">
-            <UFormField label="تاریخ شمسی">
-              <JalaliDatePicker v-model="donateForm.jalaliDate" />
-            </UFormField>
-            <UFormField label="ساعت">
-              <TimePickerInput v-model="donateForm.timeStr" />
-            </UFormField>
-          </div>
+          <UFormField label="تاریخ شمسی">
+            <JalaliDatePicker v-model="donateForm.jalaliDate" />
+          </UFormField>
           <UFormField label="توضیحات">
             <UTextarea v-model="donateForm.description" class="w-full" />
           </UFormField>
