@@ -98,7 +98,13 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-            <tr v-if="!data?.items?.length">
+            <tr v-if="pending">
+              <td colspan="8" class="py-8 text-center text-slate-500">
+                <UIcon name="i-lucide-loader-2" class="w-5 h-5 inline animate-spin ml-2" />
+                در حال بارگذاری...
+              </td>
+            </tr>
+            <tr v-else-if="!data?.items?.length">
               <td colspan="8" class="py-8 text-center text-slate-500">موردی یافت نشد</td>
             </tr>
             <tr v-for="tx in data?.items ?? []" :key="tx.id" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
@@ -237,7 +243,7 @@ const visibleCurrencies = computed<CurrencyCode[]>(() =>
   selectedCurrency.value === 'ALL' ? ['USD', 'IQD', 'IRR'] : [selectedCurrency.value]
 )
 
-const { data, refresh } = await useFetch('/api/transactions', {
+const { data, pending, refresh } = await useFetch('/api/transactions', {
   query: computed(() => ({
     eventId: activeEventId.value,
     currency: selectedCurrency.value === 'ALL' ? undefined : selectedCurrency.value,

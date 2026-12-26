@@ -104,6 +104,9 @@
         </div>
 
         <div class="flex items-center gap-2">
+          <UBadge v-if="isNavigating" color="primary" variant="soft" size="sm" icon="i-lucide-loader-2" class="animate-pulse">
+            در حال بارگذاری...
+          </UBadge>
           <span class="text-xs text-slate-500 hidden xl:inline">
             {{ todayFa }}
           </span>
@@ -142,7 +145,16 @@
       </div>
 
       <!-- Page Content -->
-      <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+      <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto relative">
+        <div
+          v-if="isNavigating"
+          class="fixed inset-0 z-30 bg-slate-900/10 dark:bg-slate-950/30 backdrop-blur-[1px] flex items-center justify-center pointer-events-none"
+        >
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-5 py-3 shadow-lg flex items-center gap-3 text-sm font-medium">
+            <UIcon name="i-lucide-loader-2" class="w-5 h-5 text-primary-600 animate-spin" />
+            <span>در حال بارگذاری صفحه...</span>
+          </div>
+        </div>
         <slot />
       </main>
     </div>
@@ -186,6 +198,12 @@ const { user, settings, events, activeEvent, activeEventId, isAdmin, isEventLock
 const { colorMode, toggleColorMode } = useThemeConfig()
 
 const mobileMenuOpen = ref(false)
+const isNavigating = ref(false)
+const nuxtApp = useNuxtApp()
+nuxtApp.hook('page:start', () => { isNavigating.value = true })
+nuxtApp.hook('page:finish', () => { isNavigating.value = false })
+nuxtApp.hook('app:error', () => { isNavigating.value = false })
+
 const todayFa = computed(() => getJalaliParts(Date.now()).fullFa)
 
 const navItems = computed(() => [

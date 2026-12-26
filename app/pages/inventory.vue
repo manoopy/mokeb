@@ -103,7 +103,13 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-            <tr v-if="!movements?.length">
+            <tr v-if="pendingMovements">
+              <td colspan="8" class="py-8 text-center text-slate-500">
+                <UIcon name="i-lucide-loader-2" class="w-5 h-5 inline animate-spin ml-2" />
+                در حال بارگذاری...
+              </td>
+            </tr>
+            <tr v-else-if="!movements?.length">
               <td colspan="8" class="py-8 text-center text-slate-500">گردشی ثبت نشده است</td>
             </tr>
             <tr v-for="m in movements ?? []" :key="m.id" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
@@ -373,7 +379,7 @@ const { data: items, refresh: refreshItems } = await useFetch('/api/inventory/it
   watch: [activeEventId]
 })
 
-const { data: movements, refresh: refreshMovements } = await useFetch('/api/inventory/movements', {
+const { data: movements, pending: pendingMovements, refresh: refreshMovements } = await useFetch('/api/inventory/movements', {
   query: computed(() => ({
     eventId: activeEventId.value,
     type: filterType.value === 'all' ? undefined : filterType.value

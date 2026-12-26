@@ -43,7 +43,13 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-            <tr v-if="!filteredDonors.length">
+            <tr v-if="pending">
+              <td colspan="7" class="py-8 text-center text-slate-500">
+                <UIcon name="i-lucide-loader-2" class="w-5 h-5 inline animate-spin ml-2" />
+                در حال بارگذاری...
+              </td>
+            </tr>
+            <tr v-else-if="!filteredDonors.length">
               <td colspan="7" class="py-8 text-center text-slate-500">متبرعی یافت نشد</td>
             </tr>
             <tr v-for="d in filteredDonors" :key="d.id" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
@@ -57,7 +63,7 @@
               <td class="py-2.5 px-2 font-semibold text-emerald-600 tabular-nums">{{ formatMoney(d.stats.IRR, 'IRR') }}</td>
               <td class="py-2.5 px-2 no-print">
                 <div class="flex gap-1.5">
-                  <UButton size="xs" variant="soft" color="neutral" label="سوابق" @click="viewHistory(d.id)" />
+                  <UButton size="xs" variant="soft" color="neutral" label="سوابق" :loading="loadingHistoryId === d.id" @click="viewHistory(d.id)" />
                   <UButton size="xs" variant="outline" color="neutral" icon="i-lucide-pencil" title="ویرایش" @click="openEditDonor(d)" />
                   <UButton
                     v-if="!isEventLocked"
@@ -203,7 +209,7 @@ const { activeEventId, isEventLocked } = useAppContext()
 const search = ref('')
 const saving = ref(false)
 
-const { data: donors, refresh } = await useFetch('/api/donors', {
+const { data: donors, pending, refresh } = await useFetch('/api/donors', {
   query: computed(() => ({ eventId: activeEventId.value })),
   watch: [activeEventId]
 })
@@ -291,11 +297,17 @@ async function submitDonation() {
 const historyModalOpen = ref(false)
 const historyData = ref<{ donor: { name: string }; history: Array<{ id: number; occurredAt: number; amount: number; currency: CurrencyCode; description: string }> } | null>(null)
 
+const loadingHistoryId = ref<number | null>(null)
 async function viewHistory(id: number) {
-  historyData.value = await $fetch(`/api/donors/${id}`, {
-    query: { eventId: activeEventId.value }
-  })
-  historyModalOpen.value = true
+  loadingHistoryId.value = id
+  try {
+    historyData.value = await $fetch(`/api/donors/${id}`, {
+      query: { eventId: activeEventId.value }
+    })
+    historyModalOpen.value = true
+  } finally {
+    loadingHistoryId.value = null
+  }
 }
 
 const editDonorOpen = ref(false)

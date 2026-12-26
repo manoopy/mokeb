@@ -78,7 +78,11 @@
     </UCard>
 
     <!-- Open Accounts List -->
-    <div v-if="!data?.items?.length" class="text-center py-10 text-slate-500 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+    <div v-if="pending" class="text-center py-10 text-slate-500 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+      <UIcon name="i-lucide-loader-2" class="w-5 h-5 inline animate-spin ml-2" />
+      در حال بارگذاری...
+    </div>
+    <div v-else-if="!data?.items?.length" class="text-center py-10 text-slate-500 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
       پرونده‌ای با این فیلتر یافت نشد.
     </div>
 
@@ -132,7 +136,7 @@
 
         <div class="flex items-center justify-between gap-2 no-print">
           <div class="flex gap-1.5">
-            <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-history" label="تاریخچه" @click="viewDetails(item.id)" />
+            <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-history" label="تاریخچه" :loading="loadingDetailsId === item.id" @click="viewDetails(item.id)" />
             <UButton
               v-if="!isEventLocked"
               size="xs"
@@ -343,7 +347,7 @@ const sideFilter = ref<'all' | 'receivable' | 'payable'>(
 const statusFilter = ref<'open' | 'settled' | 'all'>('open')
 const currencyFilter = ref<'all' | CurrencyCode>('all')
 
-const { data, refresh } = await useFetch('/api/open-accounts', {
+const { data, pending, refresh } = await useFetch('/api/open-accounts', {
   query: computed(() => ({
     eventId: eventScope.value === 'all' ? 'all' : activeEventId.value,
     side: sideFilter.value === 'all' ? undefined : sideFilter.value,
@@ -444,9 +448,15 @@ async function submitPay() {
 const detailsModalOpen = ref(false)
 const detailsData = ref<{ account: { title: string; counterpartyName?: string }; payments: Array<{ id: number; occurredAt: number; amount: number; currency: CurrencyCode; direction: string; description: string }> } | null>(null)
 
+const loadingDetailsId = ref<number | null>(null)
 async function viewDetails(id: number) {
-  detailsData.value = await $fetch(`/api/open-accounts/${id}`)
-  detailsModalOpen.value = true
+  loadingDetailsId.value = id
+  try {
+    detailsData.value = await $fetch(`/api/open-accounts/${id}`)
+    detailsModalOpen.value = true
+  } finally {
+    loadingDetailsId.value = null
+  }
 }
 
 const editModalOpen = ref(false)

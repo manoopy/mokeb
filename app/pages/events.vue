@@ -78,6 +78,7 @@
             color="primary"
             icon="i-lucide-check-circle"
             label="انتخاب به‌عنوان فعال"
+            :loading="busyEventId === ev.id"
             @click="activateEvent(ev.id)"
           />
           <UButton
@@ -96,6 +97,7 @@
             :color="ev.isLocked ? 'success' : 'error'"
             :icon="ev.isLocked ? 'i-lucide-unlock' : 'i-lucide-lock'"
             :label="ev.isLocked ? 'باز کردن قفل' : 'قفل کردن'"
+            :loading="busyEventId === ev.id"
             @click="toggleLock(ev)"
           />
         </div>
@@ -181,19 +183,31 @@ const filteredEvents = computed(() => {
   })
 })
 
+const busyEventId = ref<number | null>(null)
+
 async function activateEvent(id: number) {
-  await switchEvent(id)
-  await refreshBootstrap()
-  toast.add({ title: 'مراسم فعال تغییر کرد', color: 'success' })
+  busyEventId.value = id
+  try {
+    await switchEvent(id)
+    await refreshBootstrap()
+    toast.add({ title: 'مراسم فعال تغییر کرد', color: 'success' })
+  } finally {
+    busyEventId.value = null
+  }
 }
 
 async function toggleLock(ev: MokebEvent) {
-  await $fetch(`/api/events/${ev.id}`, {
-    method: 'PATCH',
-    body: { isLocked: !ev.isLocked }
-  })
-  await refreshBootstrap()
-  toast.add({ title: ev.isLocked ? 'قفل مراسم باز شد' : 'مراسم قفل شد', color: 'success' })
+  busyEventId.value = ev.id
+  try {
+    await $fetch(`/api/events/${ev.id}`, {
+      method: 'PATCH',
+      body: { isLocked: !ev.isLocked }
+    })
+    await refreshBootstrap()
+    toast.add({ title: ev.isLocked ? 'قفل مراسم باز شد' : 'مراسم قفل شد', color: 'success' })
+  } finally {
+    busyEventId.value = null
+  }
 }
 
 const createModalOpen = ref(false)
