@@ -1,0 +1,19 @@
+{
+  "name": "سامانه حسابداری موکب",
+  "short_name": "حسابداری موکب",
+  "description": "مدیریت حساب‌های سه‌ارزی، متبرعین، اقساط، قرض و انبار موکب",
+  "start_url": "/",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "fa",
+  "background_color": "#0f172a",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

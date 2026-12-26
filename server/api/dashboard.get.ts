@@ -3,6 +3,7 @@ import { desc, eq } from 'drizzle-orm'
 import { db, libsqlClient } from '../db'
 import { transactions, openAccounts, settings } from '../db/schema'
 import { requireUser } from '../utils/auth'
+import { getJalaliParts } from '../../shared/utils/format'
 
 export default defineEventHandler(async (event) => {
   await requireUser(event)
@@ -74,10 +75,24 @@ export default defineEventHandler(async (event) => {
     remaining: Number(r.remaining ?? 0)
   }))
 
+  const todayJalali = getJalaliParts(Date.now()).jalaliDate
+  const dueAlerts = openRows
+    .filter((oa) => oa.dueJalaliDate && oa.dueJalaliDate <= todayJalali && oa.totalAmount > oa.paidAmount)
+    .map((oa) => ({
+      id: oa.id,
+      title: oa.title,
+      counterpartyName: oa.counterpartyName,
+      side: oa.side,
+      currency: oa.currency,
+      remaining: oa.totalAmount - oa.paidAmount,
+      dueJalaliDate: oa.dueJalaliDate!
+    }))
+
   return {
     eventId,
     balances,
     openSummary,
+    dueAlerts,
     recentTransactions,
     stockRows
   }

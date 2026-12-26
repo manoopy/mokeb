@@ -24,6 +24,31 @@
       </div>
     </div>
 
+    <!-- Due Date Alerts -->
+    <UAlert
+      v-if="data?.dueAlerts?.length"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-bell-ring"
+      :title="`یادآور سررسید (${toPersianDigits(data.dueAlerts.length)} پرونده موعدرسیده)`"
+    >
+      <template #description>
+        <div class="space-y-1 mt-1 text-xs">
+          <div v-for="alert in data.dueAlerts" :key="alert.id" class="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <strong>{{ alert.title }}</strong> ({{ alert.counterpartyName }}) — سررسید: {{ toPersianDigits(alert.dueJalaliDate) }}
+            </span>
+            <span class="font-bold tabular-nums">
+              {{ alert.side === 'receivable' ? 'طلب:' : 'بدهی:' }} {{ formatMoney(alert.remaining, alert.currency) }}
+            </span>
+          </div>
+          <div class="pt-1">
+            <UButton to="/open-accounts" size="xs" variant="link" color="warning" label="مشاهده و تسویه در اقساط و قرض‌ها" />
+          </div>
+        </div>
+      </template>
+    </UAlert>
+
     <!-- 3 Currency Cards (Isolated Ledgers) -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
       <UCard

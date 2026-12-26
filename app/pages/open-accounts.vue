@@ -99,6 +99,9 @@
               <UBadge v-if="item.eventName" color="neutral" variant="outline" size="xs">
                 {{ item.eventName }} ({{ item.eventYear }})
               </UBadge>
+              <UBadge v-if="item.dueJalaliDate" color="warning" variant="subtle" size="xs" icon="i-lucide-calendar-clock">
+                سررسید: {{ toPersianDigits(item.dueJalaliDate) }}
+              </UBadge>
             </div>
             <div class="text-xs text-slate-500 mt-0.5">
               {{ OPEN_ACCOUNT_TYPE_LABELS[item.type] }} • طرف حساب: <strong class="text-slate-700 dark:text-slate-300">{{ item.counterpartyName }}</strong>
@@ -128,7 +131,18 @@
         </div>
 
         <div class="flex items-center justify-between gap-2 no-print">
-          <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-history" label="تاریخچه پرداخت‌ها" @click="viewDetails(item.id)" />
+          <div class="flex gap-1.5">
+            <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-history" label="تاریخچه" @click="viewDetails(item.id)" />
+            <UButton
+              v-if="!isEventLocked"
+              size="xs"
+              variant="ghost"
+              color="neutral"
+              icon="i-lucide-pencil"
+              label="ویرایش"
+              @click="openEditModal(item)"
+            />
+          </div>
           <UButton
             v-if="item.status === 'open' && !isEventLocked"
             size="xs"
@@ -198,6 +212,10 @@
             </UFormField>
           </div>
 
+          <UFormField label="تاریخ سررسید / یادآور (اختیاری - مثلاً 1404/06/15)">
+            <UInput v-model="createForm.dueJalaliDate" placeholder="1404/06/15" dir="ltr" class="w-full" />
+          </UFormField>
+
           <UFormField label="توضیحات">
             <UTextarea v-model="createForm.notes" class="w-full" />
           </UFormField>
@@ -256,23 +274,63 @@
           هنوز پرداختی ثبت نشده است.
         </div>
         <div v-else class="divide-y divide-slate-100 dark:divide-slate-800 max-h-96 overflow-y-auto">
-          <div v-for="p in detailsData.payments" :key="p.id" class="py-2.5 flex justify-between items-center text-sm">
+          <div v-for="p in detailsData.payments" :key="p.id" class="py-2.5 flex justify-between items-center gap-2 text-sm">
             <div>
               <div class="text-xs text-slate-500">{{ getJalaliParts(p.occurredAt).fullFa }}</div>
               <div class="text-xs mt-0.5">{{ p.description }}</div>
             </div>
-            <div class="font-bold tabular-nums" :class="p.direction === 'in' ? 'text-emerald-600' : 'text-rose-600'">
-              {{ formatMoney(p.amount, p.currency) }}
+            <div class="flex items-center gap-2">
+              <div class="font-bold tabular-nums" :class="p.direction === 'in' ? 'text-emerald-600' : 'text-rose-600'">
+                {{ formatMoney(p.amount, p.currency) }}
+              </div>
+              <UButton
+                size="xs"
+                variant="ghost"
+                color="neutral"
+                icon="i-lucide-printer"
+                title="چاپ رسید"
+                @click="openPaymentReceipt(p)"
+              />
             </div>
           </div>
         </div>
       </template>
     </UModal>
+
+    <!-- Edit Open Account Modal -->
+    <UModal v-model:open="editModalOpen" title="ویرایش پرونده">
+      <template #body>
+        <form class="space-y-4" @submit.prevent="saveEdit">
+          <UFormField label="عنوان">
+            <UInput v-model="editForm.title" class="w-full" required />
+          </UFormField>
+          <UFormField label="نام طرف حساب">
+            <UInput v-model="editForm.counterpartyName" class="w-full" required />
+          </UFormField>
+          <UFormField label="مبلغ کل">
+            <UInput v-model.number="editForm.totalAmount" type="number" min="1" class="w-full" required />
+          </UFormField>
+          <UFormField label="تاریخ سررسید / یادآور (اختیاری)">
+            <UInput v-model="editForm.dueJalaliDate" placeholder="1404/06/15" dir="ltr" class="w-full" />
+          </UFormField>
+          <UFormField label="توضیحات">
+            <UTextarea v-model="editForm.notes" class="w-full" />
+          </UFormField>
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="ghost" label="انصراف" @click="editModalOpen = false" />
+            <UButton type="submit" color="primary" :loading="saving" label="ذخیره تغییرات" />
+          </div>
+        </form>
+      </template>
+    </UModal>
+
+    <ReceiptModal v-model:open="receiptOpen" :receipt="receiptData" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { CURRENCY_META, OPEN_ACCOUNT_TYPE_LABELS, formatMoney, getJalaliParts, type CurrencyCode } from '~~/shared/utils/format'
+import { CURRENCY_META, OPEN_ACCOUNT_TYPE_LABELS, formatMoney, getJalaliParts, toPersianDigits, type CurrencyCode } from '~~/shared/utils/format'
+import type { ReceiptData } from '~/components/ReceiptModal.vue'
 
 const route = useRoute()
 const toast = useToast()
@@ -315,6 +373,7 @@ const createForm = reactive({
   initialPaidAmount: 0,
   jalaliDate: nowParts.jalaliDate,
   timeStr: nowParts.timeStr,
+  dueJalaliDate: '',
   notes: ''
 })
 
@@ -326,6 +385,7 @@ function openCreateModal() {
   createForm.initialPaidAmount = 0
   createForm.jalaliDate = p.jalaliDate
   createForm.timeStr = p.timeStr
+  createForm.dueJalaliDate = ''
   createForm.notes = ''
   createModalOpen.value = true
 }
@@ -382,10 +442,69 @@ async function submitPay() {
 }
 
 const detailsModalOpen = ref(false)
-const detailsData = ref<{ account: { title: string }; payments: Array<{ id: number; occurredAt: number; amount: number; currency: CurrencyCode; direction: string; description: string }> } | null>(null)
+const detailsData = ref<{ account: { title: string; counterpartyName?: string }; payments: Array<{ id: number; occurredAt: number; amount: number; currency: CurrencyCode; direction: string; description: string }> } | null>(null)
 
 async function viewDetails(id: number) {
   detailsData.value = await $fetch(`/api/open-accounts/${id}`)
   detailsModalOpen.value = true
+}
+
+const editModalOpen = ref(false)
+const editForm = reactive({
+  id: 0,
+  title: '',
+  counterpartyName: '',
+  totalAmount: 0,
+  dueJalaliDate: '',
+  notes: ''
+})
+
+function openEditModal(item: { id: number; title: string; counterpartyName: string; totalAmount: number; dueJalaliDate?: string | null; notes?: string | null }) {
+  editForm.id = item.id
+  editForm.title = item.title
+  editForm.counterpartyName = item.counterpartyName
+  editForm.totalAmount = item.totalAmount
+  editForm.dueJalaliDate = item.dueJalaliDate || ''
+  editForm.notes = item.notes || ''
+  editModalOpen.value = true
+}
+
+async function saveEdit() {
+  saving.value = true
+  try {
+    await $fetch(`/api/open-accounts/${editForm.id}`, {
+      method: 'PATCH',
+      body: {
+        title: editForm.title,
+        counterpartyName: editForm.counterpartyName,
+        totalAmount: editForm.totalAmount,
+        dueJalaliDate: editForm.dueJalaliDate || null,
+        notes: editForm.notes
+      }
+    })
+    toast.add({ title: 'پرونده ویرایش شد', color: 'success' })
+    editModalOpen.value = false
+    await refresh()
+  } catch (err: unknown) {
+    const e = err as { data?: { statusMessage?: string } }
+    toast.add({ title: e?.data?.statusMessage || 'خطا در ویرایش', color: 'error' })
+  } finally {
+    saving.value = false
+  }
+}
+
+const receiptOpen = ref(false)
+const receiptData = ref<ReceiptData | null>(null)
+
+function openPaymentReceipt(p: { amount: number; currency: CurrencyCode; occurredAt: number; direction: string; description: string }) {
+  receiptData.value = {
+    title: p.direction === 'in' ? 'رسید دریافت قسط/طلب' : 'رسید پرداخت قسط/بدهی',
+    personName: detailsData.value?.account?.counterpartyName || '',
+    amount: p.amount,
+    currency: p.currency,
+    occurredAt: p.occurredAt,
+    description: `${detailsData.value?.account?.title || ''} — ${p.description}`
+  }
+  receiptOpen.value = true
 }
 </script>

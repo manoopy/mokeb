@@ -47,6 +47,7 @@ export const openAccounts = sqliteTable('open_accounts', {
   totalAmount: integer('total_amount').notNull(),
   paidAmount: integer('paid_amount').notNull().default(0),
   status: text('status', { enum: ['open', 'settled'] }).notNull().default('open'),
+  dueJalaliDate: text('due_jalali_date'),
   notes: text('notes'),
   occurredAt: integer('occurred_at').notNull(),
   jalaliDate: text('jalali_date').notNull(),

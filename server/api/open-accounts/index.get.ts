@@ -37,6 +37,7 @@ export default defineEventHandler(async (event) => {
       totalAmount: openAccounts.totalAmount,
       paidAmount: openAccounts.paidAmount,
       status: openAccounts.status,
+      dueJalaliDate: openAccounts.dueJalaliDate,
       notes: openAccounts.notes,
       occurredAt: openAccounts.occurredAt,
       jalaliDate: openAccounts.jalaliDate,

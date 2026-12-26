@@ -58,6 +58,7 @@
               <td class="py-2.5 px-2 no-print">
                 <div class="flex gap-1.5">
                   <UButton size="xs" variant="soft" color="neutral" label="سوابق" @click="viewHistory(d.id)" />
+                  <UButton size="xs" variant="outline" color="neutral" icon="i-lucide-pencil" title="ویرایش" @click="openEditDonor(d)" />
                   <UButton
                     v-if="!isEventLocked"
                     size="xs"
@@ -146,18 +147,51 @@
           کمکی در این مراسم ثبت نشده است.
         </div>
         <div v-else class="divide-y divide-slate-100 dark:divide-slate-800 max-h-96 overflow-y-auto">
-          <div v-for="h in historyData.history" :key="h.id" class="py-2.5 flex justify-between items-center text-sm">
+          <div v-for="h in historyData.history" :key="h.id" class="py-2.5 flex justify-between items-center gap-2 text-sm">
             <div>
               <div class="text-xs text-slate-500">{{ getJalaliParts(h.occurredAt).fullFa }}</div>
               <div v-if="h.description" class="text-xs mt-0.5">{{ h.description }}</div>
             </div>
-            <div class="font-bold text-emerald-600 tabular-nums">
-              +{{ formatMoney(h.amount, h.currency) }}
+            <div class="flex items-center gap-2">
+              <div class="font-bold text-emerald-600 tabular-nums">
+                +{{ formatMoney(h.amount, h.currency) }}
+              </div>
+              <UButton
+                size="xs"
+                variant="ghost"
+                color="neutral"
+                icon="i-lucide-printer"
+                title="چاپ رسید"
+                @click="openDonationReceipt(h)"
+              />
             </div>
           </div>
         </div>
       </template>
     </UModal>
+
+    <!-- Edit Donor Modal -->
+    <UModal v-model:open="editDonorOpen" title="ویرایش مشخصات متبرع">
+      <template #body>
+        <form class="space-y-4" @submit.prevent="saveEditDonor">
+          <UFormField label="نام متبرع">
+            <UInput v-model="editDonorForm.name" class="w-full" required />
+          </UFormField>
+          <UFormField label="شماره تماس">
+            <UInput v-model="editDonorForm.phone" dir="ltr" class="w-full" />
+          </UFormField>
+          <UFormField label="یادداشت">
+            <UTextarea v-model="editDonorForm.notes" class="w-full" />
+          </UFormField>
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="ghost" label="انصراف" @click="editDonorOpen = false" />
+            <UButton type="submit" color="primary" :loading="saving" label="ذخیره تغییرات" />
+          </div>
+        </form>
+      </template>
+    </UModal>
+
+    <ReceiptModal v-model:open="receiptOpen" :receipt="receiptData" />
   </div>
 </template>
 
@@ -262,5 +296,50 @@ async function viewHistory(id: number) {
     query: { eventId: activeEventId.value }
   })
   historyModalOpen.value = true
+}
+
+const editDonorOpen = ref(false)
+const editDonorForm = reactive({ id: 0, name: '', phone: '', notes: '' })
+
+function openEditDonor(d: { id: number; name: string; phone?: string | null; notes?: string | null }) {
+  editDonorForm.id = d.id
+  editDonorForm.name = d.name
+  editDonorForm.phone = d.phone || ''
+  editDonorForm.notes = d.notes || ''
+  editDonorOpen.value = true
+}
+
+async function saveEditDonor() {
+  saving.value = true
+  try {
+    await $fetch(`/api/donors/${editDonorForm.id}`, {
+      method: 'PATCH',
+      body: { name: editDonorForm.name, phone: editDonorForm.phone, notes: editDonorForm.notes }
+    })
+    toast.add({ title: 'اطلاعات متبرع ویرایش شد', color: 'success' })
+    editDonorOpen.value = false
+    await refresh()
+  } catch (err: unknown) {
+    const e = err as { data?: { statusMessage?: string } }
+    toast.add({ title: e?.data?.statusMessage || 'خطا', color: 'error' })
+  } finally {
+    saving.value = false
+  }
+}
+
+import type { ReceiptData } from '~/components/ReceiptModal.vue'
+const receiptOpen = ref(false)
+const receiptData = ref<ReceiptData | null>(null)
+
+function openDonationReceipt(h: { amount: number; currency: CurrencyCode; occurredAt: number; description?: string | null }) {
+  receiptData.value = {
+    title: 'رسید تبرع نقدی',
+    personName: historyData.value?.donor?.name || '',
+    amount: h.amount,
+    currency: h.currency,
+    occurredAt: h.occurredAt,
+    description: h.description
+  }
+  receiptOpen.value = true
 }
 </script>

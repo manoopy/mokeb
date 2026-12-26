@@ -18,6 +18,14 @@
         />
         <UButton
           v-if="!isEventLocked"
+          icon="i-lucide-file-plus-2"
+          color="primary"
+          variant="soft"
+          label="فاکتور خرید چندقلمی"
+          @click="openInvoiceModal"
+        />
+        <UButton
+          v-if="!isEventLocked"
           icon="i-lucide-flame"
           color="warning"
           variant="soft"
@@ -37,7 +45,18 @@
     <!-- Inventory Stock Cards -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
       <UCard v-for="item in items ?? []" :key="item.id">
-        <div class="font-bold text-sm mb-1">{{ item.name }}</div>
+        <div class="flex items-center justify-between gap-1 mb-1">
+          <div class="font-bold text-sm truncate">{{ item.name }}</div>
+          <UButton
+            size="xs"
+            variant="ghost"
+            color="neutral"
+            icon="i-lucide-pencil"
+            title="ویرایش کالا"
+            class="no-print"
+            @click="openEditItem(item)"
+          />
+        </div>
         <div class="text-xl font-extrabold tabular-nums" :class="item.remaining > 0 ? 'text-emerald-600' : 'text-slate-400'">
           {{ formatNumber(item.remaining) }}
           <span class="text-xs font-normal text-slate-500">{{ item.unit }}</span>
@@ -219,6 +238,125 @@
         </form>
       </template>
     </UModal>
+
+    <!-- Edit Inventory Item Modal -->
+    <UModal v-model:open="editItemOpen" title="ویرایش کالا">
+      <template #body>
+        <form class="space-y-4" @submit.prevent="saveEditItem">
+          <UFormField label="نام کالا">
+            <UInput v-model="editItemForm.name" class="w-full" required />
+          </UFormField>
+          <UFormField label="واحد اندازه‌گیری">
+            <USelect
+              v-model="editItemForm.unit"
+              :items="['کیلوگرم', 'لیتر', 'بسته', 'کیسه', 'عدد', 'کارتن']"
+              class="w-full"
+            />
+          </UFormField>
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="ghost" label="انصراف" @click="editItemOpen = false" />
+            <UButton type="submit" color="primary" :loading="saving" label="ذخیره تغییرات" />
+          </div>
+        </form>
+      </template>
+    </UModal>
+
+    <!-- Multi-item Daily Purchase Invoice Modal -->
+    <UModal v-model:open="invoiceModalOpen" title="ثبت فاکتور خرید چندقلمی">
+      <template #body>
+        <form class="space-y-4" @submit.prevent="submitInvoice">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">اقلام فاکتور</span>
+              <UButton size="xs" variant="soft" color="primary" icon="i-lucide-plus" label="افزودن ردیف" @click="addInvoiceLine" />
+            </div>
+            <div v-for="(line, idx) in invoiceForm.items" :key="idx" class="grid grid-cols-12 gap-2 items-center">
+              <div class="col-span-5">
+                <USelect
+                  v-model="line.itemId"
+                  :items="(items ?? []).map((i) => ({ label: `${i.name} (${i.unit})`, value: i.id }))"
+                  value-key="value"
+                  label-key="label"
+                  size="sm"
+                  class="w-full"
+                />
+              </div>
+              <div class="col-span-3">
+                <UInput v-model.number="line.quantity" type="number" step="0.1" min="0.1" size="sm" placeholder="مقدار" required />
+              </div>
+              <div class="col-span-3">
+                <UInput v-model.number="line.lineTotal" type="number" min="0" size="sm" placeholder="مبلغ" />
+              </div>
+              <div class="col-span-1 text-left">
+                <UButton
+                  v-if="invoiceForm.items.length > 1"
+                  icon="i-lucide-x"
+                  size="xs"
+                  color="error"
+                  variant="ghost"
+                  @click="invoiceForm.items.splice(idx, 1)"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <UFormField label="ارز فاکتور">
+              <USelect
+                v-model="invoiceForm.currency"
+                :items="[
+                  { label: 'تومان (IRR)', value: 'IRR' },
+                  { label: 'دینار (IQD)', value: 'IQD' },
+                  { label: 'دلار (USD)', value: 'USD' }
+                ]"
+                value-key="value"
+                label-key="label"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="جمع کل فاکتور (اختیاری اگر ردیف‌ها پر شده)">
+              <UInput v-model.number="invoiceForm.totalPrice" type="number" min="0" class="w-full" />
+            </UFormField>
+          </div>
+
+          <UFormField label="نام فروشنده / مغازه">
+            <UInput v-model="invoiceForm.vendorName" placeholder="مثلاً میوه‌فروشی مرکزی" class="w-full" />
+          </UFormField>
+
+          <UFormField label="وضعیت پرداخت فاکتور">
+            <USelect
+              v-model="invoiceForm.paymentStatus"
+              :items="[
+                { label: 'نقدی / کامل پرداخت شد', value: 'paid' },
+                { label: 'پرداخت‌نشده (ثبت در بدهی / فاکتور نسیه)', value: 'unpaid' },
+                { label: 'پرداخت جزئی / علی‌الحساب', value: 'partial' }
+              ]"
+              value-key="value"
+              label-key="label"
+              class="w-full"
+            />
+          </UFormField>
+
+          <UFormField v-if="invoiceForm.paymentStatus === 'partial'" label="مبلغ پرداخت‌شده الان">
+            <UInput v-model.number="invoiceForm.paidNow" type="number" min="0" class="w-full" />
+          </UFormField>
+
+          <div class="grid grid-cols-2 gap-3">
+            <UFormField label="تاریخ شمسی">
+              <UInput v-model="invoiceForm.jalaliDate" dir="ltr" class="w-full" />
+            </UFormField>
+            <UFormField label="ساعت">
+              <UInput v-model="invoiceForm.timeStr" dir="ltr" class="w-full" />
+            </UFormField>
+          </div>
+
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="ghost" label="انصراف" @click="invoiceModalOpen = false" />
+            <UButton type="submit" color="primary" :loading="saving" label="ثبت فاکتور" />
+          </div>
+        </form>
+      </template>
+    </UModal>
   </div>
 </template>
 
@@ -310,6 +448,85 @@ async function submitMove() {
   } catch (err: unknown) {
     const e = err as { data?: { statusMessage?: string } }
     toast.add({ title: e?.data?.statusMessage || 'خطا در ثبت', color: 'error' })
+  } finally {
+    saving.value = false
+  }
+}
+
+const editItemOpen = ref(false)
+const editItemForm = reactive({ id: 0, name: '', unit: 'کیلوگرم' })
+
+function openEditItem(item: { id: number; name: string; unit: string }) {
+  editItemForm.id = item.id
+  editItemForm.name = item.name
+  editItemForm.unit = item.unit
+  editItemOpen.value = true
+}
+
+async function saveEditItem() {
+  saving.value = true
+  try {
+    await $fetch(`/api/inventory/items/${editItemForm.id}`, {
+      method: 'PATCH',
+      body: { name: editItemForm.name, unit: editItemForm.unit }
+    })
+    toast.add({ title: 'کالا ویرایش شد', color: 'success' })
+    editItemOpen.value = false
+    await Promise.all([refreshItems(), refreshMovements()])
+  } catch (err: unknown) {
+    const e = err as { data?: { statusMessage?: string } }
+    toast.add({ title: e?.data?.statusMessage || 'خطا در ویرایش', color: 'error' })
+  } finally {
+    saving.value = false
+  }
+}
+
+const invoiceModalOpen = ref(false)
+const invoiceForm = reactive({
+  vendorName: '',
+  currency: 'IRR' as CurrencyCode,
+  paymentStatus: 'paid' as 'paid' | 'unpaid' | 'partial',
+  paidNow: 0,
+  totalPrice: 0,
+  jalaliDate: nowParts.jalaliDate,
+  timeStr: nowParts.timeStr,
+  items: [{ itemId: 1, quantity: 1, lineTotal: 0 }]
+})
+
+function openInvoiceModal() {
+  const p = getJalaliParts(Date.now())
+  const firstId = items.value?.[0]?.id ?? 1
+  invoiceForm.vendorName = ''
+  invoiceForm.totalPrice = 0
+  invoiceForm.paidNow = 0
+  invoiceForm.paymentStatus = 'paid'
+  invoiceForm.jalaliDate = p.jalaliDate
+  invoiceForm.timeStr = p.timeStr
+  invoiceForm.items = [{ itemId: firstId, quantity: 1, lineTotal: 0 }]
+  invoiceModalOpen.value = true
+}
+
+function addInvoiceLine() {
+  const firstId = items.value?.[0]?.id ?? 1
+  invoiceForm.items.push({ itemId: firstId, quantity: 1, lineTotal: 0 })
+}
+
+async function submitInvoice() {
+  saving.value = true
+  try {
+    await $fetch('/api/inventory/invoice', {
+      method: 'POST',
+      body: {
+        eventId: activeEventId.value,
+        ...invoiceForm
+      }
+    })
+    toast.add({ title: 'فاکتور چندقلمی ثبت شد', color: 'success' })
+    invoiceModalOpen.value = false
+    await Promise.all([refreshItems(), refreshMovements()])
+  } catch (err: unknown) {
+    const e = err as { data?: { statusMessage?: string } }
+    toast.add({ title: e?.data?.statusMessage || 'خطا در ثبت فاکتور', color: 'error' })
   } finally {
     saving.value = false
   }

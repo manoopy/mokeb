@@ -195,6 +195,7 @@ const navItems = computed(() => [
   { label: 'متبرعین و کمک‌های مردمی', to: '/donors', icon: 'i-lucide-heart-handshake' },
   { label: 'اقساط، قرض، طلب و فاکتور نسیه', to: '/open-accounts', icon: 'i-lucide-receipt-text' },
   { label: 'خرید روزانه و انبار کالا', to: '/inventory', icon: 'i-lucide-package' },
+  { label: 'گزارش جامع پایان مراسم', to: '/report', icon: 'i-lucide-file-bar-chart' },
   { label: 'تنظیمات، کاربران و بکاپ', to: '/settings', icon: 'i-lucide-settings' },
   { label: 'راهنمای جامع سامانه', to: '/guide', icon: 'i-lucide-book-open' }
 ])

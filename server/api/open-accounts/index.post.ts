@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '../../db'
 import { openAccounts, transactions, settings, auditLogs } from '../../db/schema'
 import { requireUser, assertEventMutable } from '../../utils/auth'
-import { parseJalaliDateTimeToMs, getJalaliParts } from '../../../shared/utils/format'
+import { parseJalaliDateTimeToMs, getJalaliParts, toAsciiDigits } from '../../../shared/utils/format'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -15,6 +15,7 @@ export default defineEventHandler(async (event) => {
     currency: 'IRR' | 'USD' | 'IQD'
     totalAmount: number
     initialPaidAmount?: number
+    dueJalaliDate?: string | null
     notes?: string
     jalaliDate?: string
     timeStr?: string
@@ -55,6 +56,10 @@ export default defineEventHandler(async (event) => {
 
   const status = initialPaidAmount >= totalAmount ? 'settled' : 'open'
 
+  const dueJalaliDate = body.dueJalaliDate?.trim()
+    ? toAsciiDigits(body.dueJalaliDate).trim().replace(/-/g, '/')
+    : null
+
   const created = await db.insert(openAccounts).values({
     eventId,
     type: body.type,
@@ -65,6 +70,7 @@ export default defineEventHandler(async (event) => {
     totalAmount,
     paidAmount: initialPaidAmount,
     status,
+    dueJalaliDate,
     notes: body.notes?.trim() || '',
     occurredAt,
     jalaliDate,

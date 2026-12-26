@@ -113,6 +113,7 @@ async function initDb() {
       total_amount INTEGER NOT NULL,
       paid_amount INTEGER NOT NULL DEFAULT 0,
       status TEXT NOT NULL DEFAULT 'open',
+      due_jalali_date TEXT,
       notes TEXT,
       occurred_at INTEGER NOT NULL,
       jalali_date TEXT NOT NULL,
@@ -173,6 +174,13 @@ async function initDb() {
 
   for (const sql of statements) {
     await client.execute(sql)
+  }
+
+  // Safe migration for existing databases
+  try {
+    await client.execute('ALTER TABLE open_accounts ADD COLUMN due_jalali_date TEXT')
+  } catch {
+    // Column already exists
   }
 
   const now = Date.now()
