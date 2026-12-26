@@ -24,6 +24,22 @@
       </div>
     </div>
 
+    <!-- Backup Reminder Alert (Admin Only) -->
+    <UAlert
+      v-if="showBackupReminder"
+      color="info"
+      variant="subtle"
+      icon="i-lucide-database-backup"
+      title="یادآور پشتیبان‌گیری (Backup)"
+      description="بیش از ۷ روز از آخرین بکاپ‌گیری گذشته یا هنوز بکاپی نگرفته‌اید. برای اطمینان از حفظ اطلاعات، یک نسخه پشتیبان JSON دانلود کنید."
+      class="no-print"
+    >
+      <template #actions>
+        <UButton size="xs" color="info" variant="solid" label="دانلود بکاپ الان" @click="downloadBackupNow" />
+        <UButton size="xs" color="neutral" variant="ghost" label="بعداً" @click="dismissBackupReminder" />
+      </template>
+    </UAlert>
+
     <!-- Quick Actions Strip -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 no-print">
       <NuxtLink
@@ -269,7 +285,28 @@
 <script setup lang="ts">
 import { CURRENCY_META, CATEGORY_LABELS, formatMoney, formatNumber, getJalaliParts, toPersianDigits } from '~~/shared/utils/format'
 
-const { activeEvent, activeEventId } = useAppContext()
+const { activeEvent, activeEventId, isAdmin } = useAppContext()
+
+const showBackupReminder = ref(false)
+
+onMounted(() => {
+  if (!isAdmin.value) return
+  const last = Number(localStorage.getItem('mokeb_last_backup_at') || 0)
+  const sevenDaysMs = 7 * 86_400_000
+  if (!last || Date.now() - last > sevenDaysMs) {
+    showBackupReminder.value = true
+  }
+})
+
+function downloadBackupNow() {
+  localStorage.setItem('mokeb_last_backup_at', String(Date.now()))
+  showBackupReminder.value = false
+  window.location.href = '/api/backup/export'
+}
+
+function dismissBackupReminder() {
+  showBackupReminder.value = false
+}
 
 const { data, refresh } = await useFetch('/api/dashboard', {
   query: computed(() => ({ eventId: activeEventId.value })),

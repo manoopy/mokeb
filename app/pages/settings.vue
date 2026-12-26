@@ -115,12 +115,13 @@
         <UFormField label="نام موکب">
           <UInput v-model="mokebName" class="w-full" required />
         </UFormField>
-        <UFormField label="لوگوی موکب (انتخاب تصویر)">
+        <UFormField label="لوگوی موکب (حداکثر ۲۰۰ کیلوبایت)">
           <div class="flex items-center gap-4">
             <img v-if="logoDataUrl" :src="logoDataUrl" class="w-16 h-16 rounded-xl object-cover border border-slate-200">
             <input type="file" accept="image/*" class="text-xs" @change="onLogoSelect">
             <UButton v-if="logoDataUrl" size="xs" color="error" variant="ghost" label="حذف لوگو" @click="logoDataUrl = null" />
           </div>
+          <p class="text-[11px] text-slate-400 mt-1">برای سبک ماندن دیتابیس، تصویر لوگو باید زیر ۲۰۰ کیلوبایت باشد.</p>
         </UFormField>
         <UButton type="submit" color="primary" :loading="saving" label="ذخیره نام و لوگو" />
       </form>
@@ -346,8 +347,14 @@ const { data: auditList, refresh: refreshAudit } = await useFetch('/api/audit', 
 })
 
 function onLogoSelect(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0]
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
   if (!file) return
+  if (file.size > 200 * 1024) {
+    toast.add({ title: 'حجم تصویر لوگو نباید بیشتر از ۲۰۰ کیلوبایت باشد', color: 'error' })
+    input.value = ''
+    return
+  }
   const reader = new FileReader()
   reader.onload = () => {
     logoDataUrl.value = String(reader.result)
@@ -470,6 +477,9 @@ async function updateUser() {
 }
 
 function downloadBackup() {
+  if (import.meta.client) {
+    localStorage.setItem('mokeb_last_backup_at', String(Date.now()))
+  }
   window.location.href = '/api/backup/export'
 }
 

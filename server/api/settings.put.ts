@@ -21,6 +21,9 @@ export default defineEventHandler(async (event) => {
       updates.mokebName = name
     }
     if (body.logoDataUrl !== undefined) {
+      if (body.logoDataUrl && body.logoDataUrl.length > 280_000) {
+        throw createError({ statusCode: 400, statusMessage: 'حجم تصویر لوگو نباید بیشتر از ۲۰۰ کیلوبایت باشد' })
+      }
       updates.logoDataUrl = body.logoDataUrl
     }
     if (body.activeEventId !== undefined) {
