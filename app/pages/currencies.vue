@@ -97,6 +97,14 @@
 
     <!-- Transactions Table -->
     <UCard>
+      <template #header>
+        <div class="flex items-center justify-between text-sm">
+          <span class="font-bold">لیست تراکنش‌ها</span>
+          <UBadge color="neutral" variant="subtle" size="xs">
+            {{ toPersianDigits(data?.items?.length ?? 0) }} مورد
+          </UBadge>
+        </div>
+      </template>
       <div class="overflow-x-auto">
         <table class="w-full text-sm text-right">
           <thead class="border-b border-slate-200 dark:border-slate-800 text-slate-500 text-xs">
@@ -299,7 +307,7 @@
 </template>
 
 <script setup lang="ts">
-import { CURRENCY_META, CATEGORY_LABELS, formatMoney, getJalaliParts, type CurrencyCode } from '~~/shared/utils/format'
+import { CURRENCY_META, CATEGORY_LABELS, formatMoney, getJalaliParts, toPersianDigits, type CurrencyCode } from '~~/shared/utils/format'
 
 const route = useRoute()
 const toast = useToast()

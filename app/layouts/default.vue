@@ -145,7 +145,7 @@
       </div>
 
       <!-- Page Content -->
-      <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto relative">
+      <main class="flex-1 p-4 sm:p-6 pb-24 lg:pb-6 max-w-7xl w-full mx-auto relative">
         <div
           v-if="isNavigating"
           class="fixed inset-0 z-30 bg-slate-900/10 dark:bg-slate-950/30 backdrop-blur-[1px] flex items-center justify-center pointer-events-none"
@@ -158,6 +158,22 @@
         <slot />
       </main>
     </div>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="no-print lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 grid grid-cols-5 gap-1">
+      <NuxtLink
+        v-for="m in mobileBottomNav"
+        :key="m.to"
+        :to="m.to"
+        class="flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-medium transition-colors"
+        :class="route.path === m.to
+          ? 'text-primary-600 dark:text-primary-400 bg-primary-50/70 dark:bg-primary-950/40'
+          : 'text-slate-500 dark:text-slate-400'"
+      >
+        <UIcon :name="m.icon" class="w-5 h-5 mb-0.5" />
+        <span class="truncate">{{ m.label }}</span>
+      </NuxtLink>
+    </nav>
 
     <!-- Mobile Drawer -->
     <USlideover v-model:open="mobileMenuOpen" side="right" title="منوی موکب">
@@ -217,6 +233,14 @@ const navItems = computed(() => [
   { label: 'تنظیمات، کاربران و بکاپ', to: '/settings', icon: 'i-lucide-settings' },
   { label: 'راهنمای جامع سامانه', to: '/guide', icon: 'i-lucide-book-open' }
 ])
+
+const mobileBottomNav = [
+  { label: 'داشبورد', to: '/', icon: 'i-lucide-layout-dashboard' },
+  { label: 'ارزها', to: '/currencies', icon: 'i-lucide-wallet' },
+  { label: 'متبرعین', to: '/donors', icon: 'i-lucide-heart-handshake' },
+  { label: 'اقساط/قرض', to: '/open-accounts', icon: 'i-lucide-receipt-text' },
+  { label: 'انبار', to: '/inventory', icon: 'i-lucide-package' }
+]
 
 const eventOptions = computed(() =>
   events.value.map((e) => ({

@@ -134,6 +134,23 @@
           </div>
         </div>
 
+        <!-- Payment Progress Bar -->
+        <div class="mb-3">
+          <div class="flex justify-between text-[11px] text-slate-500 mb-1">
+            <span>پیشرفت تسویه</span>
+            <span class="tabular-nums font-semibold">
+              {{ toPersianDigits(Math.min(100, Math.round((item.paidAmount / Math.max(1, item.totalAmount)) * 100))) }}٪
+            </span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div
+              class="h-full rounded-full transition-all duration-300"
+              :class="item.status === 'settled' ? 'bg-emerald-500' : 'bg-primary-500'"
+              :style="{ width: `${Math.min(100, Math.round((item.paidAmount / Math.max(1, item.totalAmount)) * 100))}%` }"
+            />
+          </div>
+        </div>
+
         <div class="flex items-center justify-between gap-2 no-print">
           <div class="flex gap-1.5">
             <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-history" label="تاریخچه" :loading="loadingDetailsId === item.id" @click="viewDetails(item.id)" />

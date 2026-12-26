@@ -24,6 +24,61 @@
       </div>
     </div>
 
+    <!-- Quick Actions Strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 no-print">
+      <NuxtLink
+        to="/donors"
+        class="group flex items-center gap-3 p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-primary-400 transition-all shadow-xs"
+      >
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+          <UIcon name="i-lucide-heart-handshake" class="w-5 h-5" />
+        </div>
+        <div class="min-w-0">
+          <div class="font-bold text-sm truncate">ثبت تبرع جدید</div>
+          <div class="text-[11px] text-slate-500 truncate">کمک‌های مردمی</div>
+        </div>
+      </NuxtLink>
+
+      <NuxtLink
+        to="/currencies"
+        class="group flex items-center gap-3 p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-primary-400 transition-all shadow-xs"
+      >
+        <div class="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+          <UIcon name="i-lucide-wallet" class="w-5 h-5" />
+        </div>
+        <div class="min-w-0">
+          <div class="font-bold text-sm truncate">دخل و خرج ارزی</div>
+          <div class="text-[11px] text-slate-500 truncate">دلار، دینار، تومان و صرافی</div>
+        </div>
+      </NuxtLink>
+
+      <NuxtLink
+        to="/open-accounts"
+        class="group flex items-center gap-3 p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-primary-400 transition-all shadow-xs"
+      >
+        <div class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+          <UIcon name="i-lucide-receipt-text" class="w-5 h-5" />
+        </div>
+        <div class="min-w-0">
+          <div class="font-bold text-sm truncate">اقساط، قرض و نسیه</div>
+          <div class="text-[11px] text-slate-500 truncate">طلب و بدهی‌های باز</div>
+        </div>
+      </NuxtLink>
+
+      <NuxtLink
+        to="/inventory"
+        class="group flex items-center gap-3 p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-primary-400 transition-all shadow-xs"
+      >
+        <div class="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+          <UIcon name="i-lucide-package" class="w-5 h-5" />
+        </div>
+        <div class="min-w-0">
+          <div class="font-bold text-sm truncate">خرید و مصرف انبار</div>
+          <div class="text-[11px] text-slate-500 truncate">فاکتور روزانه و پخت</div>
+        </div>
+      </NuxtLink>
+    </div>
+
     <!-- Due Date Alerts -->
     <UAlert
       v-if="data?.dueAlerts?.length"
