@@ -3,6 +3,10 @@ node_modules
 .output
 .nitro
 .cache
+.vercel
 data
 *.zip
 .DS_Store
+.env
+.env.*
+!.env.example
