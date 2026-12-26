@@ -124,7 +124,7 @@
               />
             </UFormField>
             <UFormField :label="`مبلغ (${CURRENCY_META[donateForm.currency].unit})`">
-              <UInput v-model.number="donateForm.amount" type="number" min="1" class="w-full" required />
+              <MoneyInput v-model="donateForm.amount" :currency="donateForm.currency" required />
             </UFormField>
           </div>
           <div class="grid grid-cols-2 gap-3">

@@ -181,13 +181,42 @@
       <p class="text-sm text-slate-500 mb-3">
         تمام حساب‌ها، تراکنش‌ها، متبرعین و انبار در دیتابیس ابری/محلی ذخیره می‌شوند. پیشنهاد می‌شود در پایان هر هفته یا پایان هر مراسم یک نسخه پشتیبان JSON دانلود کنید.
       </p>
-      <UButton
-        icon="i-lucide-database-backup"
-        color="primary"
-        variant="soft"
-        label="دانلود فایل پشتیبان اطلاعات (.json)"
-        @click="downloadBackup"
-      />
+      <div class="flex flex-wrap items-center gap-3">
+        <UButton
+          icon="i-lucide-database-backup"
+          color="primary"
+          variant="soft"
+          label="دانلود فایل پشتیبان اطلاعات (.json)"
+          @click="downloadBackup"
+        />
+        <label class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
+          <UIcon name="i-lucide-upload" class="w-4 h-4" />
+          <span>{{ restoring ? 'در حال بازگردانی...' : 'بازگردانی از فایل بکاپ (.json)' }}</span>
+          <input type="file" accept="application/json,.json" class="hidden" :disabled="restoring" @change="onRestoreFile">
+        </label>
+      </div>
+    </UCard>
+
+    <!-- Audit Logs (Admin Only) -->
+    <UCard v-if="isAdmin">
+      <template #header>
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold">تاریخچه فعالیت‌ها و تغییرات (Audit Log)</h2>
+          <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-refresh-cw" label="بروزرسانی" @click="() => refreshAudit()" />
+        </div>
+      </template>
+      <div v-if="!auditList?.length" class="text-center py-6 text-sm text-slate-500">
+        فعالیتی ثبت نشده است.
+      </div>
+      <div v-else class="divide-y divide-slate-100 dark:divide-slate-800 max-h-80 overflow-y-auto text-xs">
+        <div v-for="log in auditList" :key="log.id" class="py-2 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <strong class="text-slate-800 dark:text-slate-200">{{ log.userName || 'سیستم' }}:</strong>
+            <span class="mr-1 text-slate-600 dark:text-slate-400">{{ log.details }}</span>
+          </div>
+          <span class="text-slate-400 whitespace-nowrap">{{ getJalaliParts(log.createdAt).fullFa }}</span>
+        </div>
+      </div>
     </UCard>
 
     <!-- Create Event Modal -->
@@ -291,6 +320,7 @@
 <script setup lang="ts">
 import type { MokebEvent } from '~/composables/useAppContext'
 import { PRIMARY_COLORS, NEUTRAL_COLORS, RADIUS_OPTIONS } from '~/composables/useThemeConfig'
+import { getJalaliParts } from '~~/shared/utils/format'
 
 const toast = useToast()
 const { settings, events, activeEventId, isAdmin, refreshBootstrap, switchEvent } = useAppContext()
@@ -308,6 +338,10 @@ watch(settings, (s) => {
 })
 
 const { data: usersList, refresh: refreshUsers } = await useFetch('/api/users', {
+  immediate: isAdmin.value
+})
+
+const { data: auditList, refresh: refreshAudit } = await useFetch('/api/audit', {
   immediate: isAdmin.value
 })
 
@@ -437,5 +471,33 @@ async function updateUser() {
 
 function downloadBackup() {
   window.location.href = '/api/backup/export'
+}
+
+const restoring = ref(false)
+async function onRestoreFile(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  if (!confirm('توجه: با بازگردانی بکاپ، تمام اطلاعات فعلی جایگزین اطلاعات فایل بکاپ می‌شود. ادامه می‌دهید؟')) {
+    ;(e.target as HTMLInputElement).value = ''
+    return
+  }
+  restoring.value = true
+  try {
+    const text = await file.text()
+    const payload = JSON.parse(text)
+    await $fetch('/api/backup/restore', {
+      method: 'POST',
+      body: payload
+    })
+    await refreshBootstrap()
+    await refreshAudit()
+    toast.add({ title: 'اطلاعات با موفقیت از فایل بکاپ بازگردانی شد', color: 'success' })
+  } catch (err: unknown) {
+    const ex = err as { data?: { statusMessage?: string } }
+    toast.add({ title: ex?.data?.statusMessage || 'خطا در بازگردانی فایل بکاپ', color: 'error' })
+  } finally {
+    restoring.value = false
+    ;(e.target as HTMLInputElement).value = ''
+  }
 }
 </script>

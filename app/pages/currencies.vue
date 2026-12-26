@@ -16,6 +16,14 @@
         />
         <UButton
           v-if="!isEventLocked"
+          icon="i-lucide-arrow-left-right"
+          color="neutral"
+          variant="soft"
+          label="تبدیل ارز (صرافی)"
+          @click="openExchangeModal"
+        />
+        <UButton
+          v-if="!isEventLocked"
           icon="i-lucide-plus"
           color="primary"
           label="ثبت تراکنش جدید"
@@ -64,6 +72,12 @@
         <div class="flex items-end gap-2">
           <UButton color="neutral" variant="soft" label="پاک کردن فیلتر" @click="clearFilters" />
         </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+        <span class="text-xs text-slate-500">بازه سریع:</span>
+        <UButton size="xs" variant="outline" color="neutral" label="امروز" @click="setQuickRange(0)" />
+        <UButton size="xs" variant="outline" color="neutral" label="۷ روز اخیر" @click="setQuickRange(6)" />
+        <UButton size="xs" variant="outline" color="neutral" label="۳۰ روز اخیر" @click="setQuickRange(29)" />
       </div>
     </UCard>
 
@@ -191,7 +205,7 @@
           </UFormField>
 
           <UFormField :label="`مبلغ (${CURRENCY_META[form.currency].unit})`">
-            <UInput v-model.number="form.amount" type="number" min="1" placeholder="مثلاً 200" class="w-full" required />
+            <MoneyInput v-model="form.amount" :currency="form.currency" placeholder="مثلاً 200" required />
           </UFormField>
 
           <div class="grid grid-cols-2 gap-3">
@@ -210,6 +224,73 @@
           <div class="flex justify-end gap-2 pt-2">
             <UButton color="neutral" variant="ghost" label="انصراف" @click="modalOpen = false" />
             <UButton type="submit" color="primary" :loading="saving" label="ثبت تراکنش" />
+          </div>
+        </form>
+      </template>
+    </UModal>
+
+    <!-- Currency Exchange Modal -->
+    <UModal v-model:open="exchangeModalOpen" title="ثبت تبدیل ارز (صرافی)">
+      <template #body>
+        <form class="space-y-4" @submit.prevent="submitExchange">
+          <div class="grid grid-cols-2 gap-3">
+            <UFormField label="از ارز (خروجی از صندوق)">
+              <USelect
+                v-model="exchangeForm.fromCurrency"
+                :items="[
+                  { label: 'دلار (USD)', value: 'USD' },
+                  { label: 'تومان (IRR)', value: 'IRR' },
+                  { label: 'دینار (IQD)', value: 'IQD' }
+                ]"
+                value-key="value"
+                label-key="label"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField :label="`مبلغ خروجی (${CURRENCY_META[exchangeForm.fromCurrency].unit})`">
+              <MoneyInput v-model="exchangeForm.fromAmount" :currency="exchangeForm.fromCurrency" required />
+            </UFormField>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <UFormField label="به ارز (ورودی به صندوق)">
+              <USelect
+                v-model="exchangeForm.toCurrency"
+                :items="[
+                  { label: 'دینار (IQD)', value: 'IQD' },
+                  { label: 'دلار (USD)', value: 'USD' },
+                  { label: 'تومان (IRR)', value: 'IRR' }
+                ]"
+                value-key="value"
+                label-key="label"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField :label="`مبلغ دریافتی (${CURRENCY_META[exchangeForm.toCurrency].unit})`">
+              <MoneyInput v-model="exchangeForm.toAmount" :currency="exchangeForm.toCurrency" required />
+            </UFormField>
+          </div>
+
+          <UFormField label="نام صرافی / شخص">
+            <UInput v-model="exchangeForm.exchangeOffice" placeholder="مثلاً صرافی نجف" class="w-full" />
+          </UFormField>
+
+          <div class="grid grid-cols-2 gap-3">
+            <UFormField label="تاریخ شمسی">
+              <UInput v-model="exchangeForm.jalaliDate" dir="ltr" class="w-full" />
+            </UFormField>
+            <UFormField label="ساعت">
+              <UInput v-model="exchangeForm.timeStr" dir="ltr" class="w-full" />
+            </UFormField>
+          </div>
+
+          <UFormField label="توضیحات">
+            <UTextarea v-model="exchangeForm.description" class="w-full" />
+          </UFormField>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <UButton color="neutral" variant="ghost" label="انصراف" @click="exchangeModalOpen = false" />
+            <UButton type="submit" color="primary" :loading="saving" label="ثبت تبدیل ارز" />
           </div>
         </form>
       </template>
@@ -260,6 +341,12 @@ function clearFilters() {
   toDate.value = ''
   directionFilter.value = 'all'
   search.value = ''
+}
+
+function setQuickRange(daysBack: number) {
+  const now = Date.now()
+  toDate.value = getJalaliParts(now).jalaliDate
+  fromDate.value = getJalaliParts(now - daysBack * 86_400_000).jalaliDate
 }
 
 const modalOpen = ref(false)
@@ -358,5 +445,46 @@ function exportCsv() {
   a.download = `mokeb-transactions.csv`
   a.click()
   URL.revokeObjectURL(url)
+}
+
+const exchangeModalOpen = ref(false)
+const exchangeForm = reactive({
+  fromCurrency: 'USD' as CurrencyCode,
+  toCurrency: 'IQD' as CurrencyCode,
+  fromAmount: 0,
+  toAmount: 0,
+  exchangeOffice: 'صرافی',
+  jalaliDate: nowParts.jalaliDate,
+  timeStr: nowParts.timeStr,
+  description: ''
+})
+
+function openExchangeModal() {
+  const parts = getJalaliParts(Date.now())
+  exchangeForm.fromAmount = 0
+  exchangeForm.toAmount = 0
+  exchangeForm.exchangeOffice = 'صرافی'
+  exchangeForm.jalaliDate = parts.jalaliDate
+  exchangeForm.timeStr = parts.timeStr
+  exchangeForm.description = ''
+  exchangeModalOpen.value = true
+}
+
+async function submitExchange() {
+  saving.value = true
+  try {
+    await $fetch('/api/transactions/exchange', {
+      method: 'POST',
+      body: { eventId: activeEventId.value, ...exchangeForm }
+    })
+    toast.add({ title: 'تبدیل ارز با موفقیت ثبت شد', color: 'success' })
+    exchangeModalOpen.value = false
+    await refresh()
+  } catch (err: unknown) {
+    const e = err as { data?: { statusMessage?: string } }
+    toast.add({ title: e?.data?.statusMessage || 'خطا در تبدیل ارز', color: 'error' })
+  } finally {
+    saving.value = false
+  }
 }
 </script>

@@ -197,7 +197,7 @@
                 />
               </UFormField>
               <UFormField label="جمع کل فاکتور (اختیاری برای اهدایی)">
-                <UInput v-model.number="moveForm.totalPrice" type="number" min="0" class="w-full" />
+                <MoneyInput v-model="moveForm.totalPrice" :currency="moveForm.currency" />
               </UFormField>
             </div>
 
@@ -220,7 +220,7 @@
             </UFormField>
 
             <UFormField v-if="moveForm.paymentStatus === 'partial' && moveForm.totalPrice > 0" label="مبلغ پرداخت‌شده الان">
-              <UInput v-model.number="moveForm.paidNow" type="number" min="0" :max="moveForm.totalPrice" class="w-full" />
+              <MoneyInput v-model="moveForm.paidNow" :currency="moveForm.currency" :max="moveForm.totalPrice" />
             </UFormField>
           </template>
 
@@ -321,7 +321,7 @@
               />
             </UFormField>
             <UFormField label="جمع کل فاکتور (اختیاری اگر ردیف‌ها پر شده)">
-              <UInput v-model.number="invoiceForm.totalPrice" type="number" min="0" class="w-full" />
+              <MoneyInput v-model="invoiceForm.totalPrice" :currency="invoiceForm.currency" />
             </UFormField>
           </div>
 
@@ -344,7 +344,7 @@
           </UFormField>
 
           <UFormField v-if="invoiceForm.paymentStatus === 'partial'" label="مبلغ پرداخت‌شده الان">
-            <UInput v-model.number="invoiceForm.paidNow" type="number" min="0" class="w-full" />
+            <MoneyInput v-model="invoiceForm.paidNow" :currency="invoiceForm.currency" />
           </UFormField>
 
           <div class="grid grid-cols-2 gap-3">

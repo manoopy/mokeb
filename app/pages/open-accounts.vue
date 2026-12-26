@@ -196,7 +196,7 @@
               />
             </UFormField>
             <UFormField :label="`مبلغ کل (${CURRENCY_META[createForm.currency].unit})`">
-              <UInput v-model.number="createForm.totalAmount" type="number" min="1" class="w-full" required />
+              <MoneyInput v-model="createForm.totalAmount" :currency="createForm.currency" required />
             </UFormField>
           </div>
 
@@ -204,7 +204,7 @@
             v-if="createForm.type !== 'loan_given' && createForm.type !== 'loan_received'"
             label="مبلغ پیش‌پرداخت / پرداخت اولیه (در صورت وجود)"
           >
-            <UInput v-model.number="createForm.initialPaidAmount" type="number" min="0" class="w-full" />
+            <MoneyInput v-model="createForm.initialPaidAmount" :currency="createForm.currency" />
           </UFormField>
 
           <div class="grid grid-cols-2 gap-3">
@@ -243,12 +243,10 @@
             </strong>
           </div>
           <UFormField :label="`مبلغ این قسط (${CURRENCY_META[selectedAccount.currency].unit})`">
-            <UInput
-              v-model.number="payForm.amount"
-              type="number"
-              min="1"
+            <MoneyInput
+              v-model="payForm.amount"
+              :currency="selectedAccount.currency"
               :max="selectedAccount.totalAmount - selectedAccount.paidAmount"
-              class="w-full"
               required
             />
           </UFormField>
@@ -312,7 +310,7 @@
             <UInput v-model="editForm.counterpartyName" class="w-full" required />
           </UFormField>
           <UFormField label="مبلغ کل">
-            <UInput v-model.number="editForm.totalAmount" type="number" min="1" class="w-full" required />
+            <MoneyInput v-model="editForm.totalAmount" required />
           </UFormField>
           <UFormField label="تاریخ سررسید / یادآور (اختیاری)">
             <UInput v-model="editForm.dueJalaliDate" placeholder="1404/06/15" dir="ltr" class="w-full" />
