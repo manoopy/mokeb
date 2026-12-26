@@ -44,6 +44,9 @@ async function createDbConnection() {
     })
     _db = drizzleWeb(_client, { schema })
   } else {
+    if (process.env.NETLIFY || process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+      throw new Error('TURSO_DATABASE_URL is not set in serverless environment variables')
+    }
     const { createClient } = await import('@libsql/client')
     const { drizzle } = await import('drizzle-orm/libsql')
     const dbPath = process.env.DB_PATH || './data/mokeb.db'
