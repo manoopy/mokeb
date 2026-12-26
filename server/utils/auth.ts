@@ -39,10 +39,14 @@ function verifyToken(token: string, secret: string): string | null {
   return payload
 }
 
-export function createSessionCookie(event: H3Event, userId: number) {
+function getSessionSecret(event: H3Event): string {
   const config = useRuntimeConfig(event)
+  return process.env.SESSION_SECRET || config.sessionSecret || 'mokeb-najaf-secret-key-fallback'
+}
+
+export function createSessionCookie(event: H3Event, userId: number) {
   const payload = Buffer.from(JSON.stringify({ uid: userId, iat: Date.now() })).toString('base64url')
-  const token = signToken(payload, config.sessionSecret)
+  const token = signToken(payload, getSessionSecret(event))
   setCookie(event, COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
@@ -65,8 +69,7 @@ export interface SessionUser {
 export async function getSessionUser(event: H3Event): Promise<SessionUser | null> {
   const token = getCookie(event, COOKIE_NAME)
   if (!token) return null
-  const config = useRuntimeConfig(event)
-  const payload = verifyToken(token, config.sessionSecret)
+  const payload = verifyToken(token, getSessionSecret(event))
   if (!payload) return null
   try {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as { uid: number }

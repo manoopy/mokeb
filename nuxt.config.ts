@@ -28,7 +28,7 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
-    sessionSecret: process.env.SESSION_SECRET || 'mokeb-najaf-secret-key-change-in-prod-1404',
-    dbPath: process.env.DB_PATH || './data/mokeb.db'
+    sessionSecret: '',
+    dbPath: './data/mokeb.db'
   }
 })
