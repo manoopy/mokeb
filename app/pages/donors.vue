@@ -3,29 +3,26 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-xl font-bold">متبرعین و کمک‌های مردمی</h1>
-        <p class="text-sm text-slate-500 mt-0.5">ثبت نام متبرعین و مشاهده مجموع کمک هر نفر به تفکیک تومان، دلار و دینار</p>
+        <p class="text-sm text-slate-500 mt-0.5">ابتدا متبرع را تعریف کنید و سپس روی نام هر متبرع کمک‌های او را به تومان، دلار یا دینار ثبت کنید</p>
       </div>
       <div class="flex flex-wrap gap-2 no-print">
         <PageHelp hash="donors" />
         <UButton
-          v-if="!isEventLocked"
-          icon="i-lucide-heart-plus"
-          color="primary"
-          label="ثبت تبرع جدید"
-          @click="openDonateModal()"
-        />
-        <UButton
           icon="i-lucide-user-plus"
-          color="neutral"
-          variant="outline"
-          label="تعریف متبرع"
+          color="primary"
+          label="افزودن متبرع جدید"
           @click="donorModalOpen = true"
         />
       </div>
     </div>
 
     <UCard class="no-print">
-      <UInput v-model="search" placeholder="جستجوی نام یا تلفن متبرع..." icon="i-lucide-search" class="max-w-sm" />
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <UInput v-model="search" placeholder="جستجوی نام یا تلفن متبرع..." icon="i-lucide-search" class="max-w-sm w-full" />
+        <UBadge color="neutral" variant="subtle" size="xs">
+          {{ toPersianDigits(filteredDonors.length) }} متبرع
+        </UBadge>
+      </div>
     </UCard>
 
     <UCard>
@@ -62,16 +59,26 @@
               <td class="py-2.5 px-2 font-semibold text-amber-600 tabular-nums">{{ formatMoney(d.stats.IQD, 'IQD') }}</td>
               <td class="py-2.5 px-2 font-semibold text-emerald-600 tabular-nums">{{ formatMoney(d.stats.IRR, 'IRR') }}</td>
               <td class="py-2.5 px-2 no-print">
-                <div class="flex gap-1.5">
-                  <UButton size="xs" variant="soft" color="neutral" label="سوابق" :loading="loadingHistoryId === d.id" @click="viewHistory(d.id)" />
-                  <UButton size="xs" variant="outline" color="neutral" icon="i-lucide-pencil" title="ویرایش" @click="openEditDonor(d)" />
+                <div class="flex flex-wrap gap-1.5">
                   <UButton
                     v-if="!isEventLocked"
                     size="xs"
                     variant="soft"
                     color="primary"
+                    icon="i-lucide-heart-plus"
                     label="ثبت کمک"
                     @click="openDonateModal(d)"
+                  />
+                  <UButton size="xs" variant="soft" color="neutral" label="سوابق" :loading="loadingHistoryId === d.id" @click="viewHistory(d.id)" />
+                  <UButton size="xs" variant="outline" color="neutral" icon="i-lucide-pencil" title="ویرایش" @click="openEditDonor(d)" />
+                  <UButton
+                    v-if="isAdmin"
+                    size="xs"
+                    variant="ghost"
+                    color="error"
+                    icon="i-lucide-trash-2"
+                    title="حذف متبرع"
+                    @click="askDeleteDonor(d)"
                   />
                 </div>
               </td>
@@ -82,7 +89,7 @@
     </UCard>
 
     <!-- Add Donor Modal -->
-    <UModal v-model:open="donorModalOpen" title="تعریف متبرع جدید">
+    <UModal v-model:open="donorModalOpen" title="افزودن متبرع جدید">
       <template #body>
         <form class="space-y-4" @submit.prevent="createDonor">
           <UFormField label="نام متبرع">
@@ -102,13 +109,10 @@
       </template>
     </UModal>
 
-    <!-- Record Donation Modal -->
-    <UModal v-model:open="donateModalOpen" title="ثبت تبرع و کمک نقدی">
+    <!-- Record Donation Modal (For selected donor) -->
+    <UModal v-model:open="donateModalOpen" :title="`ثبت کمک برای ${donateForm.personName}`">
       <template #body>
         <form class="space-y-4" @submit.prevent="submitDonation">
-          <UFormField label="نام متبرع">
-            <UInput v-model="donateForm.personName" placeholder="نام متبرع" class="w-full" required />
-          </UFormField>
           <div class="grid grid-cols-2 gap-3">
             <UFormField label="ارز">
               <USelect
@@ -153,8 +157,8 @@
               <div class="text-xs text-slate-500">{{ getJalaliParts(h.occurredAt).fullFa }}</div>
               <div v-if="h.description" class="text-xs mt-0.5">{{ h.description }}</div>
             </div>
-            <div class="flex items-center gap-2">
-              <div class="font-bold text-emerald-600 tabular-nums">
+            <div class="flex items-center gap-1.5">
+              <div class="font-bold text-emerald-600 tabular-nums ml-1">
                 +{{ formatMoney(h.amount, h.currency) }}
               </div>
               <UButton
@@ -164,6 +168,15 @@
                 icon="i-lucide-printer"
                 title="چاپ رسید"
                 @click="openDonationReceipt(h)"
+              />
+              <UButton
+                v-if="isAdmin && !isEventLocked"
+                size="xs"
+                variant="ghost"
+                color="error"
+                icon="i-lucide-trash-2"
+                title="حذف این کمک"
+                @click="askDeleteDonation(h)"
               />
             </div>
           </div>
@@ -192,17 +205,57 @@
       </template>
     </UModal>
 
+    <!-- Confirm Delete Donor Modal -->
+    <UModal v-model:open="confirmDeleteDonorOpen" title="تایید حذف متبرع">
+      <template #body>
+        <div class="space-y-4 text-sm">
+          <UAlert
+            color="error"
+            variant="subtle"
+            icon="i-lucide-alert-triangle"
+            :title="`آیا از حذف «${donorToDelete?.name}» مطمئن هستید؟`"
+            description="با حذف این متبرع، تمام کمک‌ها (تبرعات) ثبت‌شده به نام او نیز حذف شده و از موجودی صندوق کسر می‌شوند."
+          />
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="ghost" label="انصراف" @click="confirmDeleteDonorOpen = false" />
+            <UButton color="error" :loading="deleting" label="بله، حذف شود" @click="confirmDeleteDonor" />
+          </div>
+        </div>
+      </template>
+    </UModal>
+
+    <!-- Confirm Delete Donation Modal -->
+    <UModal v-model:open="confirmDeleteTxOpen" title="تایید حذف تبرع">
+      <template #body>
+        <div class="space-y-4 text-sm">
+          <UAlert
+            color="error"
+            variant="subtle"
+            icon="i-lucide-alert-triangle"
+            title="آیا از حذف این تبرع مطمئن هستید؟"
+            :description="txToDelete ? `مبلغ ${formatMoney(txToDelete.amount, txToDelete.currency)} از سوابق متبرع و موجودی صندوق حذف خواهد شد.` : ''"
+          />
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="ghost" label="انصراف" @click="confirmDeleteTxOpen = false" />
+            <UButton color="error" :loading="deleting" label="بله، حذف شود" @click="confirmDeleteDonation" />
+          </div>
+        </div>
+      </template>
+    </UModal>
+
     <ReceiptModal v-model:open="receiptOpen" :receipt="receiptData" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { CURRENCY_META, formatMoney, getJalaliParts, toPersianDigits, type CurrencyCode } from '~~/shared/utils/format'
+import type { ReceiptData } from '~/components/ReceiptModal.vue'
 
 const toast = useToast()
-const { activeEventId, isEventLocked } = useAppContext()
+const { activeEventId, isAdmin, isEventLocked } = useAppContext()
 const search = ref('')
 const saving = ref(false)
+const deleting = ref(false)
 
 const { data: donors, pending, refresh } = await useFetch('/api/donors', {
   query: computed(() => ({ eventId: activeEventId.value })),
@@ -223,7 +276,7 @@ async function createDonor() {
   saving.value = true
   try {
     await $fetch('/api/donors', { method: 'POST', body: newDonor })
-    toast.add({ title: 'متبرع جدید ثبت شد', color: 'success' })
+    toast.add({ title: 'متبرع جدید ثبت شد؛ حالا می‌توانید روی نام او «ثبت کمک» را بزنید', color: 'success' })
     donorModalOpen.value = false
     newDonor.name = ''
     newDonor.phone = ''
@@ -245,17 +298,15 @@ const donateForm = reactive({
   currency: 'USD' as CurrencyCode,
   amount: 0,
   jalaliDate: nowParts.jalaliDate,
-  timeStr: nowParts.timeStr,
   description: ''
 })
 
-function openDonateModal(donor?: { id: number; name: string }) {
+function openDonateModal(donor: { id: number; name: string }) {
   const parts = getJalaliParts(Date.now())
-  donateForm.donorId = donor?.id ?? null
-  donateForm.personName = donor?.name ?? ''
+  donateForm.donorId = donor.id
+  donateForm.personName = donor.name
   donateForm.amount = 0
   donateForm.jalaliDate = parts.jalaliDate
-  donateForm.timeStr = parts.timeStr
   donateForm.description = ''
   donateModalOpen.value = true
 }
@@ -274,11 +325,10 @@ async function submitDonation() {
         personName: donateForm.personName,
         donorId: donateForm.donorId,
         jalaliDate: donateForm.jalaliDate,
-        timeStr: donateForm.timeStr,
         description: donateForm.description
       }
     })
-    toast.add({ title: 'تبرع ثبت شد', color: 'success' })
+    toast.add({ title: 'کمک با موفقیت ثبت شد', color: 'success' })
     donateModalOpen.value = false
     await refresh()
   } catch (err: unknown) {
@@ -290,7 +340,7 @@ async function submitDonation() {
 }
 
 const historyModalOpen = ref(false)
-const historyData = ref<{ donor: { name: string }; history: Array<{ id: number; occurredAt: number; amount: number; currency: CurrencyCode; description: string }> } | null>(null)
+const historyData = ref<{ donor: { id: number; name: string }; history: Array<{ id: number; occurredAt: number; amount: number; currency: CurrencyCode; description: string }> } | null>(null)
 
 const loadingHistoryId = ref<number | null>(null)
 async function viewHistory(id: number) {
@@ -334,7 +384,53 @@ async function saveEditDonor() {
   }
 }
 
-import type { ReceiptData } from '~/components/ReceiptModal.vue'
+const confirmDeleteDonorOpen = ref(false)
+const donorToDelete = ref<{ id: number; name: string } | null>(null)
+function askDeleteDonor(d: { id: number; name: string }) {
+  donorToDelete.value = d
+  confirmDeleteDonorOpen.value = true
+}
+async function confirmDeleteDonor() {
+  if (!donorToDelete.value) return
+  deleting.value = true
+  try {
+    await $fetch(`/api/donors/${donorToDelete.value.id}`, { method: 'DELETE' })
+    toast.add({ title: 'متبرع و سوابق او حذف شدند', color: 'success' })
+    confirmDeleteDonorOpen.value = false
+    await refresh()
+  } catch (err: unknown) {
+    const e = err as { data?: { statusMessage?: string } }
+    toast.add({ title: e?.data?.statusMessage || 'خطا در حذف متبرع', color: 'error' })
+  } finally {
+    deleting.value = false
+  }
+}
+
+const confirmDeleteTxOpen = ref(false)
+const txToDelete = ref<{ id: number; amount: number; currency: CurrencyCode } | null>(null)
+function askDeleteDonation(h: { id: number; amount: number; currency: CurrencyCode }) {
+  txToDelete.value = h
+  confirmDeleteTxOpen.value = true
+}
+async function confirmDeleteDonation() {
+  if (!txToDelete.value) return
+  deleting.value = true
+  try {
+    await $fetch(`/api/transactions/${txToDelete.value.id}`, { method: 'DELETE' })
+    toast.add({ title: 'تبرع حذف شد', color: 'success' })
+    confirmDeleteTxOpen.value = false
+    if (historyData.value?.donor?.id) {
+      await viewHistory(historyData.value.donor.id)
+    }
+    await refresh()
+  } catch (err: unknown) {
+    const e = err as { data?: { statusMessage?: string } }
+    toast.add({ title: e?.data?.statusMessage || 'خطا در حذف تبرع', color: 'error' })
+  } finally {
+    deleting.value = false
+  }
+}
+
 const receiptOpen = ref(false)
 const receiptData = ref<ReceiptData | null>(null)
 
