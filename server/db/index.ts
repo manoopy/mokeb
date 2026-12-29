@@ -162,6 +162,23 @@ async function initDb() {
       created_by_id INTEGER REFERENCES users(id),
       created_at INTEGER NOT NULL
     )`,
+    `CREATE TABLE IF NOT EXISTS invoices (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      event_id INTEGER NOT NULL REFERENCES events(id),
+      vendor_name TEXT NOT NULL,
+      vendor_phone TEXT,
+      currency TEXT NOT NULL,
+      payment_status TEXT NOT NULL,
+      paid_now INTEGER NOT NULL DEFAULT 0,
+      total_amount INTEGER NOT NULL,
+      open_account_id INTEGER REFERENCES open_accounts(id),
+      items_json TEXT NOT NULL,
+      description TEXT,
+      occurred_at INTEGER NOT NULL,
+      jalali_date TEXT NOT NULL,
+      created_by_id INTEGER REFERENCES users(id),
+      created_at INTEGER NOT NULL
+    )`,
     `CREATE TABLE IF NOT EXISTS audit_logs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER REFERENCES users(id),

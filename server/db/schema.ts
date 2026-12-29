@@ -113,6 +113,24 @@ export const inventoryMovements = sqliteTable('inventory_movements', {
   createdAt: integer('created_at').notNull()
 })
 
+export const invoices = sqliteTable('invoices', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  eventId: integer('event_id').notNull().references(() => events.id),
+  vendorName: text('vendor_name').notNull(),
+  vendorPhone: text('vendor_phone'),
+  currency: text('currency', { enum: ['IRR', 'USD', 'IQD'] }).notNull(),
+  paymentStatus: text('payment_status', { enum: ['paid', 'unpaid', 'partial'] }).notNull(),
+  paidNow: integer('paid_now').notNull().default(0),
+  totalAmount: integer('total_amount').notNull(),
+  openAccountId: integer('open_account_id').references(() => openAccounts.id),
+  itemsJson: text('items_json').notNull(),
+  description: text('description'),
+  occurredAt: integer('occurred_at').notNull(),
+  jalaliDate: text('jalali_date').notNull(),
+  createdById: integer('created_by_id').references(() => users.id),
+  createdAt: integer('created_at').notNull()
+})
+
 export const auditLogs = sqliteTable('audit_logs', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   userId: integer('user_id').references(() => users.id),

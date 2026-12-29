@@ -1,7 +1,7 @@
 import { defineEventHandler, readBody, createError } from 'h3'
 import { eq } from 'drizzle-orm'
 import { db } from '../../db'
-import { inventoryMovements, inventoryItems, openAccounts, transactions, settings, auditLogs } from '../../db/schema'
+import { inventoryMovements, inventoryItems, openAccounts, transactions, invoices, settings, auditLogs } from '../../db/schema'
 import { requireUser, assertEventMutable } from '../../utils/auth'
 import { parseJalaliDateTimeToMs, getJalaliParts } from '../../../shared/utils/format'
 
@@ -126,9 +126,11 @@ export default defineEventHandler(async (event) => {
     : { occurredAt: now, jalaliDate: defaultParts.jalaliDate }
 
   let openAccountId: number | null = null
+  let paidNowAmount = 0
 
   if (invoiceTotal > 0) {
     if (body.paymentStatus === 'paid') {
+      paidNowAmount = invoiceTotal
       await db.insert(transactions).values({
         eventId,
         currency,
@@ -144,6 +146,7 @@ export default defineEventHandler(async (event) => {
       }).run()
     } else if (body.paymentStatus === 'unpaid' || body.paymentStatus === 'partial') {
       const paidNow = body.paymentStatus === 'partial' ? Math.max(0, Math.round(Number(body.paidNow ?? 0))) : 0
+      paidNowAmount = paidNow
       if (paidNow > invoiceTotal) {
         throw createError({ statusCode: 400, statusMessage: 'مبلغ پرداخت‌شده نمی‌تواند از جمع کل فاکتور بیشتر باشد' })
       }
@@ -207,14 +210,31 @@ export default defineEventHandler(async (event) => {
     }
   }
 
+  const savedInvoice = await db.insert(invoices).values({
+    eventId,
+    vendorName,
+    vendorPhone,
+    currency,
+    paymentStatus: body.paymentStatus,
+    paidNow: paidNowAmount,
+    totalAmount: invoiceTotal,
+    openAccountId,
+    itemsJson: JSON.stringify(validatedLines),
+    description: body.description?.trim() || '',
+    occurredAt,
+    jalaliDate,
+    createdById: user.id,
+    createdAt: now
+  }).returning().get()
+
   await db.insert(auditLogs).values({
     userId: user.id,
     action: 'inventory_invoice',
-    entity: 'inventory_movements',
-    entityId: openAccountId,
+    entity: 'invoices',
+    entityId: savedInvoice.id,
     details: `ثبت فاکتور از ${vendorName}: ${summaryNames} (جمع: ${invoiceTotal} ${currency})`,
     createdAt: now
   }).run()
 
-  return { ok: true, count: validatedLines.length, invoiceTotal }
+  return { ok: true, invoice: savedInvoice, count: validatedLines.length, invoiceTotal }
 })

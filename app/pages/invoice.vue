@@ -219,11 +219,117 @@
         />
       </div>
     </UCard>
+
+    <!-- Saved Invoices List -->
+    <UCard class="no-print">
+      <template #header>
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold">فاکتورهای ثبت‌شده این مراسم</h2>
+          <UBadge color="neutral" variant="subtle" size="xs">
+            {{ toPersianDigits(savedInvoices?.length ?? 0) }} فاکتور
+          </UBadge>
+        </div>
+      </template>
+
+      <div v-if="pendingInvoices" class="py-8 text-center text-sm text-slate-500">
+        <UIcon name="i-lucide-loader-2" class="w-5 h-5 inline animate-spin ml-2" />
+        در حال بارگذاری...
+      </div>
+      <div v-else-if="!savedInvoices?.length" class="py-8 text-center text-sm text-slate-500">
+        هنوز فاکتوری در این مراسم ثبت نشده است.
+      </div>
+      <div v-else class="overflow-x-auto">
+        <table class="w-full text-sm text-right">
+          <thead class="border-b border-slate-200 dark:border-slate-800 text-slate-500 text-xs">
+            <tr>
+              <th class="py-2.5 px-2">شماره</th>
+              <th class="py-2.5 px-2">تاریخ</th>
+              <th class="py-2.5 px-2">فروشنده / مغازه</th>
+              <th class="py-2.5 px-2">اقلام</th>
+              <th class="py-2.5 px-2">جمع کل</th>
+              <th class="py-2.5 px-2">وضعیت</th>
+              <th class="py-2.5 px-2">عملیات</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr v-for="inv in savedInvoices" :key="inv.id" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+              <td class="py-2.5 px-2 tabular-nums font-bold">#{{ toPersianDigits(inv.id) }}</td>
+              <td class="py-2.5 px-2 text-xs whitespace-nowrap">{{ getJalaliParts(inv.occurredAt).fullFa }}</td>
+              <td class="py-2.5 px-2 font-medium">{{ inv.vendorName }}</td>
+              <td class="py-2.5 px-2 text-xs text-slate-500">
+                {{ toPersianDigits(inv.items.length) }} قلم
+                ({{ inv.items.slice(0, 2).map((i) => i.name).join('، ') }}{{ inv.items.length > 2 ? '...' : '' }})
+              </td>
+              <td class="py-2.5 px-2 font-bold tabular-nums">{{ formatMoney(inv.totalAmount, inv.currency) }}</td>
+              <td class="py-2.5 px-2">
+                <UBadge v-if="inv.paymentStatus === 'paid'" color="success" variant="subtle" size="xs">نقدی (پرداخت‌شده)</UBadge>
+                <UBadge v-else-if="inv.paymentStatus === 'unpaid'" color="error" variant="subtle" size="xs">نسیه / قرض</UBadge>
+                <UBadge v-else color="warning" variant="subtle" size="xs">علی‌الحساب</UBadge>
+              </td>
+              <td class="py-2.5 px-2">
+                <UButton size="xs" variant="soft" color="neutral" icon="i-lucide-eye" label="مشاهده / چاپ" @click="viewInvoice(inv)" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </UCard>
+
+    <!-- View Saved Invoice Modal -->
+    <UModal v-model:open="viewModalOpen" :title="`فاکتور شماره #${toPersianDigits(selectedInvoice?.id ?? 0)}`">
+      <template #body>
+        <div v-if="selectedInvoice" class="space-y-4">
+          <div class="flex justify-between text-xs border-b border-slate-200 dark:border-slate-800 pb-2">
+            <div>
+              <div class="font-bold text-sm">{{ settings?.mokebName }} — {{ activeEvent?.name }}</div>
+              <div class="text-slate-500 mt-0.5">فروشنده: {{ selectedInvoice.vendorName }}</div>
+            </div>
+            <div class="text-slate-500">{{ getJalaliParts(selectedInvoice.occurredAt).fullFa }}</div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse border border-slate-300 dark:border-slate-700">
+              <thead>
+                <tr class="bg-amber-100 dark:bg-amber-950/70 font-bold">
+                  <th class="border border-slate-300 dark:border-slate-700 p-1.5 text-center">ردیف</th>
+                  <th class="border border-slate-300 dark:border-slate-700 p-1.5 text-right">کالا / شرح</th>
+                  <th class="border border-slate-300 dark:border-slate-700 p-1.5 text-center">فی</th>
+                  <th class="border border-slate-300 dark:border-slate-700 p-1.5 text-center">تعداد</th>
+                  <th class="border border-slate-300 dark:border-slate-700 p-1.5 text-center">جمع</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(it, idx) in selectedInvoice.items" :key="idx">
+                  <td class="border border-slate-300 dark:border-slate-700 p-1.5 text-center">{{ toPersianDigits(idx + 1) }}</td>
+                  <td class="border border-slate-300 dark:border-slate-700 p-1.5">{{ it.name }}</td>
+                  <td class="border border-slate-300 dark:border-slate-700 p-1.5 text-center tabular-nums" dir="ltr">{{ Number(it.unitPrice || 0).toLocaleString('en-US') }}</td>
+                  <td class="border border-slate-300 dark:border-slate-700 p-1.5 text-center tabular-nums" dir="ltr">{{ it.quantity }}</td>
+                  <td class="border border-slate-300 dark:border-slate-700 p-1.5 text-center font-bold tabular-nums" dir="ltr">{{ Number(it.lineTotal || 0).toLocaleString('en-US') }}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr class="bg-slate-100 dark:bg-slate-800 font-bold">
+                  <td colspan="4" class="border border-slate-300 dark:border-slate-700 p-1.5 text-center">جمع کل</td>
+                  <td class="border border-slate-300 dark:border-slate-700 p-1.5 text-center tabular-nums" dir="ltr">
+                    {{ formatMoney(selectedInvoice.totalAmount, selectedInvoice.currency) }}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <div class="flex justify-end gap-2 no-print">
+            <UButton color="neutral" variant="ghost" label="بستن" @click="viewModalOpen = false" />
+            <UButton icon="i-lucide-printer" color="primary" label="چاپ" @click="printInvoice" />
+          </div>
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { CURRENCY_META, getJalaliParts, parseJalaliDateTimeToMs, toPersianDigits, type CurrencyCode } from '~~/shared/utils/format'
+import { CURRENCY_META, formatMoney, getJalaliParts, parseJalaliDateTimeToMs, toPersianDigits, type CurrencyCode } from '~~/shared/utils/format'
 
 const toast = useToast()
 const { settings, activeEvent, activeEventId, isEventLocked } = useAppContext()
@@ -231,6 +337,19 @@ const { settings, activeEvent, activeEventId, isEventLocked } = useAppContext()
 const { data: existingItems } = await useFetch('/api/inventory/items', {
   query: computed(() => ({ eventId: activeEventId.value }))
 })
+
+const { data: savedInvoices, pending: pendingInvoices, refresh: refreshInvoices } = await useFetch('/api/inventory/invoices', {
+  query: computed(() => ({ eventId: activeEventId.value })),
+  watch: [activeEventId]
+})
+
+const viewModalOpen = ref(false)
+type SavedInvoice = NonNullable<typeof savedInvoices.value>[number]
+const selectedInvoice = ref<SavedInvoice | null>(null)
+function viewInvoice(inv: SavedInvoice) {
+  selectedInvoice.value = inv
+  viewModalOpen.value = true
+}
 
 interface InvoiceRow {
   itemId: number | null
@@ -332,7 +451,8 @@ async function submitInvoice() {
         }))
       }
     })
-    toast.add({ title: 'فاکتور با موفقیت ثبت شد', color: 'success' })
+    toast.add({ title: 'فاکتور با موفقیت ثبت شد و در لیست پایین قابل مشاهده است', color: 'success' })
+    await refreshInvoices()
     lines.value = [
       { itemId: null, itemName: '', unit: 'عدد', unitPrice: 0, quantity: 1, isInventory: true },
       { itemId: null, itemName: '', unit: 'عدد', unitPrice: 0, quantity: 1, isInventory: true }
