@@ -25,6 +25,13 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  if (tx.openAccountId && (tx.category === 'loan_given' || tx.category === 'loan_received')) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'این تراکنش مربوط به ثبت قرض است. برای حذف یا ویرایش آن، از صفحه «اقساط، قرض و نسیه» اقدام کنید.'
+    })
+  }
+
   // If linked to an open account, roll back paidAmount
   if (tx.openAccountId) {
     const oa = await db.select().from(openAccounts).where(eq(openAccounts.id, tx.openAccountId)).get()

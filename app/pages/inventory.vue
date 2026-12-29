@@ -11,18 +11,18 @@
         <PageHelp hash="inventory" />
         <UButton
           v-if="!isEventLocked"
-          icon="i-lucide-shopping-cart"
-          color="primary"
-          label="ثبت خرید / ورود کالا"
-          @click="openMoveModal('in')"
-        />
-        <UButton
-          v-if="!isEventLocked"
           to="/invoice"
           icon="i-lucide-file-spreadsheet"
           color="primary"
+          label="ثبت خرید (فاکتور)"
+        />
+        <UButton
+          v-if="!isEventLocked"
+          icon="i-lucide-package-plus"
+          color="neutral"
           variant="soft"
-          label="فاکتور خرید و خرج روزانه"
+          label="ورود اهدایی / بدون فاکتور"
+          @click="openMoveModal('in')"
         />
         <UButton
           v-if="!isEventLocked"
@@ -47,15 +47,25 @@
       <UCard v-for="item in items ?? []" :key="item.id">
         <div class="flex items-center justify-between gap-1 mb-1">
           <div class="font-bold text-sm truncate">{{ item.name }}</div>
-          <UButton
-            size="xs"
-            variant="ghost"
-            color="neutral"
-            icon="i-lucide-pencil"
-            title="ویرایش کالا"
-            class="no-print"
-            @click="openEditItem(item)"
-          />
+          <div class="flex items-center gap-0.5 no-print">
+            <UButton
+              size="xs"
+              variant="ghost"
+              color="neutral"
+              icon="i-lucide-pencil"
+              title="ویرایش کالا"
+              @click="openEditItem(item)"
+            />
+            <UButton
+              v-if="isAdmin && item.totalIn === 0 && item.totalOut === 0"
+              size="xs"
+              variant="ghost"
+              color="error"
+              icon="i-lucide-trash-2"
+              title="حذف کالا"
+              @click="deleteItem(item)"
+            />
+          </div>
         </div>
         <div class="text-xl font-extrabold tabular-nums" :class="item.remaining > 0 ? 'text-emerald-600' : 'text-slate-400'">
           {{ formatNumber(item.remaining) }}
@@ -100,6 +110,7 @@
               <th class="py-2.5 px-2">جمع فاکتور</th>
               <th class="py-2.5 px-2">وضعیت پرداخت</th>
               <th class="py-2.5 px-2">توضیحات</th>
+              <th v-if="isAdmin && !isEventLocked" class="py-2.5 px-2 no-print">عملیات</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -135,6 +146,26 @@
                 <span v-else class="text-xs text-slate-400">—</span>
               </td>
               <td class="py-2.5 px-2 text-xs text-slate-500">{{ m.description || '—' }}</td>
+              <td v-if="isAdmin && !isEventLocked" class="py-2.5 px-2 no-print">
+                <UButton
+                  v-if="m.invoiceId"
+                  to="/invoice"
+                  size="xs"
+                  variant="soft"
+                  color="neutral"
+                  icon="i-lucide-file-spreadsheet"
+                  :label="`فاکتور #${toPersianDigits(m.invoiceId)}`"
+                />
+                <UButton
+                  v-else
+                  size="xs"
+                  variant="ghost"
+                  color="error"
+                  icon="i-lucide-trash-2"
+                  title="حذف ردیف"
+                  @click="askDeleteMovement(m)"
+                />
+              </td>
             </tr>
           </tbody>
         </table>
@@ -163,8 +194,8 @@
       </template>
     </UModal>
 
-    <!-- Record Movement Modal -->
-    <UModal v-model:open="moveModalOpen" :title="moveForm.type === 'in' ? 'ثبت خرید روزانه / ورود به انبار' : 'ثبت مصرف روزانه / پخت'">
+    <!-- Record Movement Modal (Gift/Misc In OR Cooking Out) -->
+    <UModal v-model:open="moveModalOpen" :title="moveForm.type === 'in' ? 'ورود کالای اهدایی / بدون فاکتور' : 'ثبت مصرف روزانه / پخت'">
       <template #body>
         <form class="space-y-4" @submit.prevent="submitMove">
           <UFormField label="انتخاب کالا">
@@ -181,48 +212,9 @@
             <UInput v-model.number="moveForm.quantity" type="number" step="0.1" min="0.1" class="w-full" required />
           </UFormField>
 
-          <template v-if="moveForm.type === 'in'">
-            <div class="grid grid-cols-2 gap-3">
-              <UFormField label="ارز فاکتور">
-                <USelect
-                  v-model="moveForm.currency"
-                  :items="[
-                    { label: 'تومان (IRR)', value: 'IRR' },
-                    { label: 'دینار (IQD)', value: 'IQD' },
-                    { label: 'دلار (USD)', value: 'USD' }
-                  ]"
-                  value-key="value"
-                  label-key="label"
-                  class="w-full"
-                />
-              </UFormField>
-              <UFormField label="جمع کل فاکتور (اختیاری برای اهدایی)">
-                <MoneyInput v-model="moveForm.totalPrice" :currency="moveForm.currency" />
-              </UFormField>
-            </div>
-
-            <UFormField v-if="moveForm.totalPrice > 0" label="نام فروشنده / مغازه">
-              <UInput v-model="moveForm.vendorName" placeholder="مثلاً برنج‌فروشی حسینی" class="w-full" />
-            </UFormField>
-
-            <UFormField v-if="moveForm.totalPrice > 0" label="وضعیت پرداخت فاکتور">
-              <USelect
-                v-model="moveForm.paymentStatus"
-                :items="[
-                  { label: 'نقدی / کامل پرداخت شد', value: 'paid' },
-                  { label: 'پرداخت‌نشده (ثبت در بدهی / فاکتور نسیه)', value: 'unpaid' },
-                  { label: 'پرداخت جزئی / علی‌الحساب', value: 'partial' }
-                ]"
-                value-key="value"
-                label-key="label"
-                class="w-full"
-              />
-            </UFormField>
-
-            <UFormField v-if="moveForm.paymentStatus === 'partial' && moveForm.totalPrice > 0" label="مبلغ پرداخت‌شده الان">
-              <MoneyInput v-model="moveForm.paidNow" :currency="moveForm.currency" :max="moveForm.totalPrice" />
-            </UFormField>
-          </template>
+          <UFormField v-if="moveForm.type === 'in'" label="اهداکننده / منبع (اختیاری)">
+            <UInput v-model="moveForm.vendorName" placeholder="مثلاً اهدایی خیرین" class="w-full" />
+          </UFormField>
 
           <UFormField label="تاریخ شمسی">
             <JalaliDatePicker v-model="moveForm.jalaliDate" />
@@ -237,6 +229,25 @@
             <UButton type="submit" color="primary" :loading="saving" label="ثبت" />
           </div>
         </form>
+      </template>
+    </UModal>
+
+    <!-- Confirm Delete Movement Modal -->
+    <UModal v-model:open="confirmDeleteMoveOpen" title="تایید حذف گردش انبار">
+      <template #body>
+        <div class="space-y-4 text-sm">
+          <UAlert
+            color="error"
+            variant="subtle"
+            icon="i-lucide-alert-triangle"
+            title="آیا از حذف این ردیف انبار مطمئن هستید؟"
+            :description="moveToDelete ? `${moveToDelete.itemName} (${formatNumber(moveToDelete.quantity)} ${moveToDelete.itemUnit})` : ''"
+          />
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="ghost" label="انصراف" @click="confirmDeleteMoveOpen = false" />
+            <UButton color="error" :loading="deleting" label="بله، حذف شود" @click="confirmDeleteMovement" />
+          </div>
+        </div>
       </template>
     </UModal>
 
@@ -357,10 +368,10 @@
 </template>
 
 <script setup lang="ts">
-import { formatMoney, formatNumber, getJalaliParts, type CurrencyCode } from '~~/shared/utils/format'
+import { formatMoney, formatNumber, getJalaliParts, toPersianDigits, type CurrencyCode } from '~~/shared/utils/format'
 
 const toast = useToast()
-const { activeEventId, isEventLocked } = useAppContext()
+const { activeEventId, isAdmin, isEventLocked } = useAppContext()
 const filterType = ref<'all' | 'in' | 'out'>('all')
 const saving = ref(false)
 
@@ -525,6 +536,43 @@ async function submitInvoice() {
     toast.add({ title: e?.data?.statusMessage || 'خطا در ثبت فاکتور', color: 'error' })
   } finally {
     saving.value = false
+  }
+}
+
+async function deleteItem(item: { id: number; name: string }) {
+  if (!confirm(`آیا از حذف کالای «${item.name}» مطمئن هستید؟`)) return
+  try {
+    await $fetch(`/api/inventory/items/${item.id}`, { method: 'DELETE' })
+    toast.add({ title: 'کالا حذف شد', color: 'success' })
+    await refreshItems()
+  } catch (err: unknown) {
+    const e = err as { data?: { statusMessage?: string } }
+    toast.add({ title: e?.data?.statusMessage || 'خطا در حذف کالا', color: 'error' })
+  }
+}
+
+const confirmDeleteMoveOpen = ref(false)
+const deleting = ref(false)
+const moveToDelete = ref<{ id: number; itemName: string; quantity: number; itemUnit: string } | null>(null)
+
+function askDeleteMovement(m: { id: number; itemName: string; quantity: number; itemUnit: string }) {
+  moveToDelete.value = m
+  confirmDeleteMoveOpen.value = true
+}
+
+async function confirmDeleteMovement() {
+  if (!moveToDelete.value) return
+  deleting.value = true
+  try {
+    await $fetch(`/api/inventory/movements/${moveToDelete.value.id}`, { method: 'DELETE' })
+    toast.add({ title: 'گردش انبار حذف شد', color: 'success' })
+    confirmDeleteMoveOpen.value = false
+    await Promise.all([refreshItems(), refreshMovements()])
+  } catch (err: unknown) {
+    const e = err as { data?: { statusMessage?: string } }
+    toast.add({ title: e?.data?.statusMessage || 'خطا در حذف', color: 'error' })
+  } finally {
+    deleting.value = false
   }
 }
 </script>

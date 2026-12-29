@@ -31,6 +31,7 @@ export default defineEventHandler(async (event) => {
       vendorName: inventoryMovements.vendorName,
       paymentStatus: inventoryMovements.paymentStatus,
       openAccountId: inventoryMovements.openAccountId,
+      invoiceId: inventoryMovements.invoiceId,
       description: inventoryMovements.description,
       occurredAt: inventoryMovements.occurredAt,
       jalaliDate: inventoryMovements.jalaliDate,

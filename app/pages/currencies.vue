@@ -163,6 +163,16 @@
                   title="مدیریت از صفحه فاکتورها"
                 />
                 <UButton
+                  v-else-if="tx.openAccountId && (tx.category === 'loan_given' || tx.category === 'loan_received')"
+                  to="/open-accounts"
+                  size="xs"
+                  variant="soft"
+                  color="neutral"
+                  icon="i-lucide-receipt-text"
+                  label="پرونده قرض"
+                  title="مدیریت از صفحه اقساط و قرض"
+                />
+                <UButton
                   v-else
                   icon="i-lucide-trash-2"
                   color="error"

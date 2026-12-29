@@ -22,11 +22,16 @@ export default defineEventHandler(async (event) => {
   await db.delete(transactions).where(eq(transactions.invoiceId, id)).run()
 
   if (existing.openAccountId) {
+    await db.delete(inventoryMovements).where(eq(inventoryMovements.openAccountId, existing.openAccountId)).run()
     await db.delete(transactions).where(eq(transactions.openAccountId, existing.openAccountId)).run()
-    await db.delete(openAccounts).where(eq(openAccounts.id, existing.openAccountId)).run()
   }
 
+  // Delete invoice BEFORE openAccounts to satisfy foreign key invoices.open_account_id -> open_accounts.id
   await db.delete(invoices).where(eq(invoices.id, id)).run()
+
+  if (existing.openAccountId) {
+    await db.delete(openAccounts).where(eq(openAccounts.id, existing.openAccountId)).run()
+  }
 
   await db.insert(auditLogs).values({
     userId: admin.id,

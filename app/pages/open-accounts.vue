@@ -238,6 +238,15 @@
               label="ویرایش"
               @click="openEditModal(item)"
             />
+            <UButton
+              v-if="isAdmin && !isEventLocked"
+              size="xs"
+              variant="ghost"
+              color="error"
+              icon="i-lucide-trash-2"
+              title="حذف پرونده"
+              @click="askDeleteAccount(item)"
+            />
           </div>
           <UButton
             v-if="item.status === 'open' && !isEventLocked"
@@ -431,6 +440,24 @@
         </div>
       </template>
     </UModal>
+    <!-- Confirm Delete Open Account Modal -->
+    <UModal v-model:open="confirmDeleteOpen" title="تایید حذف پرونده">
+      <template #body>
+        <div class="space-y-4 text-sm">
+          <UAlert
+            color="error"
+            variant="subtle"
+            icon="i-lucide-alert-triangle"
+            :title="`آیا از حذف «${accountToDelete?.title}» مطمئن هستید؟`"
+            description="با حذف این پرونده، تمام پرداخت‌ها و اقساط ثبت‌شده برای آن نیز از صندوق ارزی پاک می‌شوند. (اگر مربوط به فاکتور باشد باید از صفحه فاکتورها حذف شود.)"
+          />
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="ghost" label="انصراف" @click="confirmDeleteOpen = false" />
+            <UButton color="error" :loading="deleting" label="بله، حذف شود" @click="confirmDeleteAccount" />
+          </div>
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>
 
@@ -440,7 +467,7 @@ import type { ReceiptData } from '~/components/ReceiptModal.vue'
 
 const route = useRoute()
 const toast = useToast()
-const { activeEventId, isEventLocked } = useAppContext()
+const { activeEventId, isAdmin, isEventLocked } = useAppContext()
 
 const viewMode = ref<'accounts' | 'vendors'>('accounts')
 const eventScope = ref<'all' | 'current'>('all')
@@ -620,6 +647,30 @@ async function saveEdit() {
   }
 }
 
+const confirmDeleteOpen = ref(false)
+const deleting = ref(false)
+const accountToDelete = ref<{ id: number; title: string } | null>(null)
+
+function askDeleteAccount(item: { id: number; title: string }) {
+  accountToDelete.value = item
+  confirmDeleteOpen.value = true
+}
+
+async function confirmDeleteAccount() {
+  if (!accountToDelete.value) return
+  deleting.value = true
+  try {
+    await $fetch(`/api/open-accounts/${accountToDelete.value.id}`, { method: 'DELETE' })
+    toast.add({ title: 'پرونده با موفقیت حذف شد', color: 'success' })
+    confirmDeleteOpen.value = false
+    await Promise.all([refresh(), refreshVendors()])
+  } catch (err: unknown) {
+    const e = err as { data?: { statusMessage?: string } }
+    toast.add({ title: e?.data?.statusMessage || 'خطا در حذف پرونده', color: 'error' })
+  } finally {
+    deleting.value = false
+  }
+}
 const receiptOpen = ref(false)
 const receiptData = ref<ReceiptData | null>(null)
 
