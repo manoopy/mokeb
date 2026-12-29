@@ -12,6 +12,21 @@
       </div>
     </div>
 
+    <!-- Editing Banner -->
+    <UAlert
+      v-if="editingInvoiceId"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-pencil"
+      :title="`در حال ویرایش فاکتور شماره #${toPersianDigits(editingInvoiceId)}`"
+      description="تغییرات شما جایگزین فاکتور قبلی شده و حساب مالی، نسیه و انبار نیز به‌روز می‌شوند."
+      class="no-print"
+    >
+      <template #actions>
+        <UButton size="xs" color="neutral" variant="soft" label="انصراف از ویرایش" @click="cancelEdit" />
+      </template>
+    </UAlert>
+
     <!-- Printable Invoice Sheet -->
     <UCard class="overflow-hidden">
       <!-- Invoice Title Header (matches client's sample sheet) -->
@@ -209,12 +224,19 @@
 
       <div class="mt-6 flex flex-wrap items-center justify-end gap-3 no-print">
         <UButton
+          v-if="editingInvoiceId"
+          color="neutral"
+          variant="ghost"
+          label="انصراف از ویرایش"
+          @click="cancelEdit"
+        />
+        <UButton
           v-if="!isEventLocked"
           color="primary"
           size="lg"
           icon="i-lucide-check-circle"
           :loading="saving"
-          label="ثبت نهایی فاکتور در سیستم"
+          :label="editingInvoiceId ? 'ذخیره تغییرات فاکتور' : 'ثبت نهایی فاکتور در سیستم'"
           @click="submitInvoice"
         />
       </div>
@@ -267,7 +289,18 @@
                 <UBadge v-else color="warning" variant="subtle" size="xs">علی‌الحساب</UBadge>
               </td>
               <td class="py-2.5 px-2">
-                <UButton size="xs" variant="soft" color="neutral" icon="i-lucide-eye" label="مشاهده / چاپ" @click="viewInvoice(inv)" />
+                <div class="flex gap-1.5">
+                  <UButton size="xs" variant="soft" color="neutral" icon="i-lucide-eye" label="مشاهده / چاپ" @click="viewInvoice(inv)" />
+                  <UButton
+                    v-if="!isEventLocked"
+                    size="xs"
+                    variant="outline"
+                    color="neutral"
+                    icon="i-lucide-pencil"
+                    label="ویرایش"
+                    @click="startEditInvoice(inv)"
+                  />
+                </div>
               </td>
             </tr>
           </tbody>
@@ -351,6 +384,48 @@ function viewInvoice(inv: SavedInvoice) {
   viewModalOpen.value = true
 }
 
+const editingInvoiceId = ref<number | null>(null)
+
+function resetForm() {
+  editingInvoiceId.value = null
+  invoiceDate.value = getJalaliParts(Date.now()).jalaliDate
+  lines.value = [
+    { itemId: null, itemName: '', unit: 'عدد', unitPrice: 0, quantity: 1, isInventory: true },
+    { itemId: null, itemName: '', unit: 'عدد', unitPrice: 0, quantity: 1, isInventory: true }
+  ]
+  vendorName.value = ''
+  vendorPhone.value = ''
+  paidNow.value = 0
+  paymentStatus.value = 'paid'
+  description.value = ''
+}
+
+function startEditInvoice(inv: SavedInvoice) {
+  editingInvoiceId.value = inv.id
+  invoiceDate.value = inv.jalaliDate
+  currency.value = inv.currency
+  paymentStatus.value = inv.paymentStatus
+  vendorName.value = inv.vendorName
+  vendorPhone.value = inv.vendorPhone || ''
+  paidNow.value = inv.paidNow
+  description.value = inv.description || ''
+  lines.value = inv.items.map((it: { itemId?: number | null; name: string; unit: string; unitPrice: number; quantity: number; isInventory: boolean }) => ({
+    itemId: it.itemId ?? null,
+    itemName: it.name,
+    unit: it.unit || 'عدد',
+    unitPrice: Number(it.unitPrice || 0),
+    quantity: Number(it.quantity || 1),
+    isInventory: it.isInventory !== false
+  }))
+  if (typeof window !== 'undefined') {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+}
+
+function cancelEdit() {
+  resetForm()
+}
+
 interface InvoiceRow {
   itemId: number | null
   itemName: string
@@ -428,39 +503,43 @@ async function submitInvoice() {
 
   saving.value = true
   try {
-    await $fetch('/api/inventory/invoice', {
-      method: 'POST',
-      body: {
-        eventId: activeEventId.value,
-        vendorName: vendorName.value.trim() || 'خرید روزانه',
-        vendorPhone: vendorPhone.value.trim(),
-        currency: currency.value,
-        paymentStatus: paymentStatus.value,
-        paidNow: paidNow.value,
-        totalPrice: grandTotal.value,
-        jalaliDate: invoiceDate.value,
-        description: description.value,
-        items: activeLines.map((l) => ({
-          itemId: l.itemId,
-          itemName: l.itemName.trim(),
-          unit: l.unit,
-          quantity: Number(l.quantity),
-          unitPrice: Number(l.unitPrice),
-          lineTotal: rowTotal(l),
-          isInventory: l.isInventory
-        }))
-      }
-    })
-    toast.add({ title: 'فاکتور با موفقیت ثبت شد و در لیست پایین قابل مشاهده است', color: 'success' })
+    const payload = {
+      eventId: activeEventId.value,
+      vendorName: vendorName.value.trim() || 'خرید روزانه',
+      vendorPhone: vendorPhone.value.trim(),
+      currency: currency.value,
+      paymentStatus: paymentStatus.value,
+      paidNow: paidNow.value,
+      totalPrice: grandTotal.value,
+      jalaliDate: invoiceDate.value,
+      description: description.value,
+      items: activeLines.map((l) => ({
+        itemId: l.itemId,
+        itemName: l.itemName.trim(),
+        unit: l.unit,
+        quantity: Number(l.quantity),
+        unitPrice: Number(l.unitPrice),
+        lineTotal: rowTotal(l),
+        isInventory: l.isInventory
+      }))
+    }
+
+    if (editingInvoiceId.value) {
+      await $fetch(`/api/inventory/invoices/${editingInvoiceId.value}`, {
+        method: 'PUT',
+        body: payload
+      })
+      toast.add({ title: `فاکتور #${toPersianDigits(editingInvoiceId.value)} با موفقیت ویرایش شد`, color: 'success' })
+    } else {
+      await $fetch('/api/inventory/invoice', {
+        method: 'POST',
+        body: payload
+      })
+      toast.add({ title: 'فاکتور با موفقیت ثبت شد و در لیست پایین قابل مشاهده است', color: 'success' })
+    }
+
     await refreshInvoices()
-    lines.value = [
-      { itemId: null, itemName: '', unit: 'عدد', unitPrice: 0, quantity: 1, isInventory: true },
-      { itemId: null, itemName: '', unit: 'عدد', unitPrice: 0, quantity: 1, isInventory: true }
-    ]
-    vendorName.value = ''
-    vendorPhone.value = ''
-    paidNow.value = 0
-    description.value = ''
+    resetForm()
   } catch (err: unknown) {
     const e = err as { data?: { statusMessage?: string } }
     toast.add({ title: e?.data?.statusMessage || 'خطا در ثبت فاکتور', color: 'error' })

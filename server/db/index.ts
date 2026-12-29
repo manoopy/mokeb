@@ -131,6 +131,7 @@ async function initDb() {
       person_name TEXT NOT NULL,
       donor_id INTEGER REFERENCES donors(id),
       open_account_id INTEGER REFERENCES open_accounts(id),
+      invoice_id INTEGER,
       description TEXT,
       occurred_at INTEGER NOT NULL,
       jalali_date TEXT NOT NULL,
@@ -156,6 +157,7 @@ async function initDb() {
       vendor_name TEXT,
       payment_status TEXT NOT NULL DEFAULT 'none',
       open_account_id INTEGER REFERENCES open_accounts(id),
+      invoice_id INTEGER,
       description TEXT,
       occurred_at INTEGER NOT NULL,
       jalali_date TEXT NOT NULL,
@@ -202,6 +204,16 @@ async function initDb() {
   }
   try {
     await client.execute('ALTER TABLE open_accounts ADD COLUMN counterparty_phone TEXT')
+  } catch {
+    // Column already exists
+  }
+  try {
+    await client.execute('ALTER TABLE transactions ADD COLUMN invoice_id INTEGER')
+  } catch {
+    // Column already exists
+  }
+  try {
+    await client.execute('ALTER TABLE inventory_movements ADD COLUMN invoice_id INTEGER')
   } catch {
     // Column already exists
   }

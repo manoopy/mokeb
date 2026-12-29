@@ -125,6 +125,23 @@ export default defineEventHandler(async (event) => {
     ? parseJalaliDateTimeToMs(body.jalaliDate, body.timeStr || defaultParts.timeStr)
     : { occurredAt: now, jalaliDate: defaultParts.jalaliDate }
 
+  const savedInvoice = await db.insert(invoices).values({
+    eventId,
+    vendorName,
+    vendorPhone,
+    currency,
+    paymentStatus: body.paymentStatus,
+    paidNow: 0,
+    totalAmount: invoiceTotal,
+    openAccountId: null,
+    itemsJson: JSON.stringify(validatedLines),
+    description: body.description?.trim() || '',
+    occurredAt,
+    jalaliDate,
+    createdById: user.id,
+    createdAt: now
+  }).returning().get()
+
   let openAccountId: number | null = null
   let paidNowAmount = 0
 
@@ -138,7 +155,8 @@ export default defineEventHandler(async (event) => {
         category: 'daily_expense',
         amount: invoiceTotal,
         personName: vendorName,
-        description: `فاکتور روزانه: ${summaryNames}`,
+        invoiceId: savedInvoice.id,
+        description: `فاکتور روزانه #${savedInvoice.id}: ${summaryNames}`,
         occurredAt,
         jalaliDate,
         createdById: user.id,
@@ -148,13 +166,14 @@ export default defineEventHandler(async (event) => {
       const paidNow = body.paymentStatus === 'partial' ? Math.max(0, Math.round(Number(body.paidNow ?? 0))) : 0
       paidNowAmount = paidNow
       if (paidNow > invoiceTotal) {
+        await db.delete(invoices).where(eq(invoices.id, savedInvoice.id)).run()
         throw createError({ statusCode: 400, statusMessage: 'مبلغ پرداخت‌شده نمی‌تواند از جمع کل فاکتور بیشتر باشد' })
       }
       const oa = await db.insert(openAccounts).values({
         eventId,
         type: 'unpaid_invoice',
         side: 'payable',
-        title: `فاکتور: ${summaryNames.slice(0, 120)}`,
+        title: `فاکتور #${savedInvoice.id}: ${summaryNames.slice(0, 110)}`,
         counterpartyName: vendorName,
         counterpartyPhone: vendorPhone,
         currency,
@@ -178,7 +197,8 @@ export default defineEventHandler(async (event) => {
           amount: paidNow,
           personName: vendorName,
           openAccountId: oa.id,
-          description: `پرداخت بخشی از فاکتور: ${summaryNames}`,
+          invoiceId: savedInvoice.id,
+          description: `پرداخت بخشی از فاکتور #${savedInvoice.id}: ${summaryNames}`,
           occurredAt,
           jalaliDate,
           createdById: user.id,
@@ -201,7 +221,8 @@ export default defineEventHandler(async (event) => {
         vendorName,
         paymentStatus: invoiceTotal > 0 ? body.paymentStatus : 'none',
         openAccountId,
-        description: body.description?.trim() || `فاکتور روزانه (${vendorName})`,
+        invoiceId: savedInvoice.id,
+        description: body.description?.trim() || `فاکتور روزانه #${savedInvoice.id} (${vendorName})`,
         occurredAt,
         jalaliDate,
         createdById: user.id,
@@ -210,31 +231,19 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  const savedInvoice = await db.insert(invoices).values({
-    eventId,
-    vendorName,
-    vendorPhone,
-    currency,
-    paymentStatus: body.paymentStatus,
+  const finalInvoice = await db.update(invoices).set({
     paidNow: paidNowAmount,
-    totalAmount: invoiceTotal,
-    openAccountId,
-    itemsJson: JSON.stringify(validatedLines),
-    description: body.description?.trim() || '',
-    occurredAt,
-    jalaliDate,
-    createdById: user.id,
-    createdAt: now
-  }).returning().get()
+    openAccountId
+  }).where(eq(invoices.id, savedInvoice.id)).returning().get()
 
   await db.insert(auditLogs).values({
     userId: user.id,
     action: 'inventory_invoice',
     entity: 'invoices',
     entityId: savedInvoice.id,
-    details: `ثبت فاکتور از ${vendorName}: ${summaryNames} (جمع: ${invoiceTotal} ${currency})`,
+    details: `ثبت فاکتور #${savedInvoice.id} از ${vendorName}: ${summaryNames} (جمع: ${invoiceTotal} ${currency})`,
     createdAt: now
   }).run()
 
-  return { ok: true, invoice: savedInvoice, count: validatedLines.length, invoiceTotal }
+  return { ok: true, invoice: finalInvoice, count: validatedLines.length, invoiceTotal }
 })
