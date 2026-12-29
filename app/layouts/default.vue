@@ -131,17 +131,6 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <UBadge
-            v-if="isNavigating"
-            color="primary"
-            variant="soft"
-            size="sm"
-            icon="i-lucide-loader-2"
-            class="animate-pulse"
-          >
-            در حال بارگذاری...
-          </UBadge>
-
           <ThemePopover />
         </div>
       </header>
