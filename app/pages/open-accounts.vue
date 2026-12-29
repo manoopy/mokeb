@@ -19,6 +19,81 @@
       </div>
     </div>
 
+    <!-- View Mode Switcher -->
+    <div class="flex flex-wrap gap-2 no-print">
+      <UButton
+        :color="viewMode === 'accounts' ? 'primary' : 'neutral'"
+        :variant="viewMode === 'accounts' ? 'solid' : 'outline'"
+        icon="i-lucide-receipt-text"
+        label="پرونده‌های اقساط و قرض"
+        @click="viewMode = 'accounts'"
+      />
+      <UButton
+        :color="viewMode === 'vendors' ? 'primary' : 'neutral'"
+        :variant="viewMode === 'vendors' ? 'solid' : 'outline'"
+        icon="i-lucide-store"
+        label="حساب مغازه‌دارها (جمع طلب هر فروشنده)"
+        @click="viewMode = 'vendors'"
+      />
+    </div>
+
+    <!-- Vendors Summary View (Like Donors!) -->
+    <template v-if="viewMode === 'vendors'">
+      <UCard>
+        <template #header>
+          <div class="flex items-center justify-between text-sm">
+            <span class="font-bold">لیست مغازه‌دارها و فروشندگان طلبکار</span>
+            <UBadge color="neutral" variant="subtle" size="xs">
+              {{ toPersianDigits(vendorsData?.length ?? 0) }} فروشنده
+            </UBadge>
+          </div>
+        </template>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-right">
+            <thead class="border-b border-slate-200 dark:border-slate-800 text-slate-500 text-xs">
+              <tr>
+                <th class="py-2.5 px-2">نام مغازه / فروشنده</th>
+                <th class="py-2.5 px-2">شماره تماس</th>
+                <th class="py-2.5 px-2">تعداد فاکتور</th>
+                <th class="py-2.5 px-2">مانده بدهی (تومان)</th>
+                <th class="py-2.5 px-2">مانده بدهی (دینار)</th>
+                <th class="py-2.5 px-2">مانده بدهی (دلار)</th>
+                <th class="py-2.5 px-2 no-print">فاکتورها</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              <tr v-if="vendorsPending">
+                <td colspan="7" class="py-8 text-center text-slate-500">
+                  <UIcon name="i-lucide-loader-2" class="w-5 h-5 inline animate-spin ml-2" />
+                  در حال بارگذاری...
+                </td>
+              </tr>
+              <tr v-else-if="!vendorsData?.length">
+                <td colspan="7" class="py-8 text-center text-slate-500">فروشنده‌ای ثبت نشده است</td>
+              </tr>
+              <tr v-for="v in vendorsData ?? []" :key="v.name" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                <td class="py-2.5 px-2 font-bold">{{ v.name }}</td>
+                <td class="py-2.5 px-2 text-xs text-slate-500" dir="ltr">{{ v.phone || '—' }}</td>
+                <td class="py-2.5 px-2 tabular-nums">
+                  <UBadge color="neutral" variant="subtle" size="xs">{{ toPersianDigits(v.invoiceCount) }} فاکتور</UBadge>
+                  <UBadge v-if="v.openCount > 0" color="warning" variant="soft" size="xs" class="mr-1">
+                    {{ toPersianDigits(v.openCount) }} باز
+                  </UBadge>
+                </td>
+                <td class="py-2.5 px-2 font-bold text-rose-600 tabular-nums">{{ formatMoney(v.totals.IRR.remaining, 'IRR') }}</td>
+                <td class="py-2.5 px-2 font-bold text-rose-600 tabular-nums">{{ formatMoney(v.totals.IQD.remaining, 'IQD') }}</td>
+                <td class="py-2.5 px-2 font-bold text-rose-600 tabular-nums">{{ formatMoney(v.totals.USD.remaining, 'USD') }}</td>
+                <td class="py-2.5 px-2 no-print">
+                  <UButton size="xs" variant="soft" color="neutral" label="لیست فاکتورها" @click="openVendorInvoices(v)" />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </UCard>
+    </template>
+
+    <template v-else>
     <!-- Filters -->
     <UCard class="no-print">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -175,6 +250,7 @@
         </div>
       </UCard>
     </div>
+    </template>
 
     <!-- Create Open Account Modal -->
     <UModal v-model:open="createModalOpen" title="ثبت پرونده جدید (قسط / قرض / فاکتور نسیه)">
@@ -334,6 +410,27 @@
     </UModal>
 
     <ReceiptModal v-model:open="receiptOpen" :receipt="receiptData" />
+
+    <!-- Vendor Invoices Modal -->
+    <UModal v-model:open="vendorModalOpen" :title="`فاکتورهای ${selectedVendor?.name || ''}`">
+      <template #body>
+        <div v-if="selectedVendor" class="space-y-3 max-h-96 overflow-y-auto">
+          <div v-for="acc in selectedVendor.accounts" :key="acc.id" class="p-3 rounded-lg border border-slate-200 dark:border-slate-800 text-xs space-y-1">
+            <div class="flex justify-between items-center">
+              <strong class="text-sm">{{ acc.title }}</strong>
+              <UBadge :color="acc.status === 'settled' ? 'success' : 'warning'" variant="subtle" size="xs">
+                {{ acc.status === 'settled' ? 'تسویه‌شده' : 'باز' }}
+              </UBadge>
+            </div>
+            <div class="text-slate-500">{{ getJalaliParts(acc.occurredAt).fullFa }}</div>
+            <div class="flex justify-between pt-1">
+              <span>کل: {{ formatMoney(acc.totalAmount, acc.currency) }}</span>
+              <span class="font-bold text-rose-600">مانده: {{ formatMoney(acc.totalAmount - acc.paidAmount, acc.currency) }}</span>
+            </div>
+          </div>
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>
 
@@ -345,6 +442,7 @@ const route = useRoute()
 const toast = useToast()
 const { activeEventId, isEventLocked } = useAppContext()
 
+const viewMode = ref<'accounts' | 'vendors'>('accounts')
 const eventScope = ref<'all' | 'current'>('all')
 const sideFilter = ref<'all' | 'receivable' | 'payable'>(
   (['receivable', 'payable'].includes(String(route.query.side)) ? String(route.query.side) : 'all') as 'all' | 'receivable' | 'payable'
@@ -361,6 +459,20 @@ const { data, pending, refresh } = await useFetch('/api/open-accounts', {
   })),
   watch: [eventScope, activeEventId, sideFilter, statusFilter, currencyFilter]
 })
+
+const { data: vendorsData, pending: vendorsPending, refresh: refreshVendors } = await useFetch('/api/vendors', {
+  query: computed(() => ({
+    eventId: eventScope.value === 'all' ? 'all' : activeEventId.value
+  })),
+  watch: [eventScope, activeEventId]
+})
+
+const vendorModalOpen = ref(false)
+const selectedVendor = ref<{ name: string; accounts: Array<{ id: number; title: string; status: string; occurredAt: number; totalAmount: number; paidAmount: number; currency: CurrencyCode }> } | null>(null)
+function openVendorInvoices(v: NonNullable<typeof selectedVendor.value>) {
+  selectedVendor.value = v
+  vendorModalOpen.value = true
+}
 
 const typeOptions = [
   { label: 'خرید قسطی وسایل (مثلاً یخچال - بدهی ما)', value: 'equipment_payable' },

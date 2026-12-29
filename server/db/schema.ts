@@ -43,6 +43,7 @@ export const openAccounts = sqliteTable('open_accounts', {
   side: text('side', { enum: ['receivable', 'payable'] }).notNull(),
   title: text('title').notNull(),
   counterpartyName: text('counterparty_name').notNull(),
+  counterpartyPhone: text('counterparty_phone'),
   currency: text('currency', { enum: ['IRR', 'USD', 'IQD'] }).notNull(),
   totalAmount: integer('total_amount').notNull(),
   paidAmount: integer('paid_amount').notNull().default(0),

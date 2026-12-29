@@ -12,6 +12,7 @@ export default defineEventHandler(async (event) => {
     type: typeof openAccounts.$inferInsert.type
     title: string
     counterpartyName: string
+    counterpartyPhone?: string | null
     currency: 'IRR' | 'USD' | 'IQD'
     totalAmount: number
     initialPaidAmount?: number
@@ -66,6 +67,7 @@ export default defineEventHandler(async (event) => {
     side,
     title,
     counterpartyName,
+    counterpartyPhone: body.counterpartyPhone?.trim() || '',
     currency: body.currency,
     totalAmount,
     paidAmount: initialPaidAmount,

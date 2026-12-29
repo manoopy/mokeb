@@ -5,11 +5,22 @@ import { inventoryMovements, inventoryItems, openAccounts, transactions, setting
 import { requireUser, assertEventMutable } from '../../utils/auth'
 import { parseJalaliDateTimeToMs, getJalaliParts } from '../../../shared/utils/format'
 
+interface InvoiceLineInput {
+  itemId?: number | null
+  itemName?: string
+  unit?: string
+  quantity: number
+  unitPrice?: number
+  lineTotal?: number
+  isInventory?: boolean
+}
+
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const body = await readBody<{
     eventId?: number
     vendorName?: string
+    vendorPhone?: string
     currency: 'IRR' | 'USD' | 'IQD'
     paymentStatus: 'paid' | 'unpaid' | 'partial'
     paidNow?: number
@@ -17,7 +28,7 @@ export default defineEventHandler(async (event) => {
     description?: string
     jalaliDate?: string
     timeStr?: string
-    items: Array<{ itemId: number; quantity: number; lineTotal?: number }>
+    items: InvoiceLineInput[]
   }>(event)
 
   const appSettings = await db.select().from(settings).where(eq(settings.id, 1)).get()
@@ -28,34 +39,87 @@ export default defineEventHandler(async (event) => {
   await assertEventMutable(eventId, user)
 
   if (!Array.isArray(body.items) || body.items.length === 0) {
-    throw createError({ statusCode: 400, statusMessage: 'حداقل یک کالا باید در فاکتور انتخاب شود' })
+    throw createError({ statusCode: 400, statusMessage: 'حداقل یک ردیف باید در فاکتور ثبت شود' })
   }
 
   const allItems = await db.select().from(inventoryItems).all()
-  const itemMap = new Map(allItems.map((i) => [i.id, i]))
+  const byId = new Map(allItems.map((i) => [i.id, i]))
+  const byName = new Map(allItems.map((i) => [i.name.trim(), i]))
 
-  const validatedLines: Array<{ itemId: number; name: string; unit: string; quantity: number; lineTotal: number }> = []
+  const now = Date.now()
+  const validatedLines: Array<{
+    itemId: number | null
+    name: string
+    unit: string
+    quantity: number
+    unitPrice: number
+    lineTotal: number
+    isInventory: boolean
+  }> = []
+
   let linesSum = 0
+
   for (const line of body.items) {
-    const item = itemMap.get(Number(line.itemId))
-    if (!item) {
-      throw createError({ statusCode: 404, statusMessage: 'کالای انتخاب‌شده یافت نشد' })
-    }
     const qty = Number(line.quantity)
     if (!qty || qty <= 0 || Number.isNaN(qty)) {
-      throw createError({ statusCode: 400, statusMessage: `مقدار ${item.name} باید بزرگ‌تر از صفر باشد` })
+      throw createError({ statusCode: 400, statusMessage: 'تعداد/مقدار در همه ردیف‌ها باید بزرگ‌تر از صفر باشد' })
     }
-    const lineTotal = Math.max(0, Math.round(Number(line.lineTotal ?? 0)))
-    linesSum += lineTotal
-    validatedLines.push({ itemId: item.id, name: item.name, unit: item.unit, quantity: qty, lineTotal })
+
+    const unitPrice = Math.max(0, Math.round(Number(line.unitPrice ?? 0)))
+    const computedLineTotal = line.lineTotal && line.lineTotal > 0
+      ? Math.round(Number(line.lineTotal))
+      : Math.round(unitPrice * qty)
+
+    const isInventory = line.isInventory !== false
+    let resolvedItemId: number | null = null
+    let itemName = line.itemName?.trim() || ''
+    let itemUnit = line.unit?.trim() || 'عدد'
+
+    if (line.itemId && byId.has(Number(line.itemId))) {
+      const existing = byId.get(Number(line.itemId))!
+      resolvedItemId = existing.id
+      itemName = existing.name
+      itemUnit = existing.unit
+    } else if (itemName) {
+      if (isInventory) {
+        const existingByName = byName.get(itemName)
+        if (existingByName) {
+          resolvedItemId = existingByName.id
+          itemUnit = existingByName.unit
+        } else {
+          const createdItem = await db.insert(inventoryItems).values({
+            name: itemName,
+            unit: itemUnit,
+            notes: 'ثبت خودکار از فاکتور روزانه',
+            createdAt: now
+          }).returning().get()
+          resolvedItemId = createdItem.id
+          byId.set(createdItem.id, createdItem)
+          byName.set(createdItem.name, createdItem)
+        }
+      }
+    } else {
+      throw createError({ statusCode: 400, statusMessage: 'نام کالا یا شرح خرج در ردیف فاکتور الزامی است' })
+    }
+
+    linesSum += computedLineTotal
+    validatedLines.push({
+      itemId: resolvedItemId,
+      name: itemName,
+      unit: itemUnit,
+      quantity: qty,
+      unitPrice,
+      lineTotal: computedLineTotal,
+      isInventory
+    })
   }
 
   const invoiceTotal = body.totalPrice && body.totalPrice > 0 ? Math.round(Number(body.totalPrice)) : linesSum
-  const vendorName = body.vendorName?.trim() || 'فروشنده روزانه'
+  const vendorName = body.vendorName?.trim() || 'فروشنده / هزینه روزانه'
+  const vendorPhone = body.vendorPhone?.trim() || ''
   const currency = body.currency || 'IRR'
-  const summaryNames = validatedLines.map((l) => `${l.quantity} ${l.unit} ${l.name}`).join('، ')
+  const summaryNames = validatedLines.map((l) => `${l.name} (${l.quantity})`).join('، ')
 
-  const now = Date.now()
   const defaultParts = getJalaliParts(now)
   const { occurredAt, jalaliDate } = body.jalaliDate
     ? parseJalaliDateTimeToMs(body.jalaliDate, body.timeStr || defaultParts.timeStr)
@@ -72,7 +136,7 @@ export default defineEventHandler(async (event) => {
         category: 'daily_expense',
         amount: invoiceTotal,
         personName: vendorName,
-        description: `فاکتور خرید: ${summaryNames}`,
+        description: `فاکتور روزانه: ${summaryNames}`,
         occurredAt,
         jalaliDate,
         createdById: user.id,
@@ -87,8 +151,9 @@ export default defineEventHandler(async (event) => {
         eventId,
         type: 'unpaid_invoice',
         side: 'payable',
-        title: `فاکتور خرید: ${summaryNames}`,
+        title: `فاکتور: ${summaryNames.slice(0, 120)}`,
         counterpartyName: vendorName,
+        counterpartyPhone: vendorPhone,
         currency,
         totalAmount: invoiceTotal,
         paidAmount: paidNow,
@@ -121,22 +186,25 @@ export default defineEventHandler(async (event) => {
   }
 
   for (const line of validatedLines) {
-    await db.insert(inventoryMovements).values({
-      eventId,
-      itemId: line.itemId,
-      type: 'in',
-      quantity: line.quantity,
-      totalPrice: line.lineTotal > 0 ? line.lineTotal : null,
-      currency: line.lineTotal > 0 ? currency : null,
-      vendorName,
-      paymentStatus: invoiceTotal > 0 ? body.paymentStatus : 'none',
-      openAccountId,
-      description: body.description?.trim() || `فاکتور چندقلمی (${vendorName})`,
-      occurredAt,
-      jalaliDate,
-      createdById: user.id,
-      createdAt: now
-    }).run()
+    if (line.isInventory && line.itemId) {
+      await db.insert(inventoryMovements).values({
+        eventId,
+        itemId: line.itemId,
+        type: 'in',
+        quantity: line.quantity,
+        unitPrice: line.unitPrice || null,
+        totalPrice: line.lineTotal > 0 ? line.lineTotal : null,
+        currency: line.lineTotal > 0 ? currency : null,
+        vendorName,
+        paymentStatus: invoiceTotal > 0 ? body.paymentStatus : 'none',
+        openAccountId,
+        description: body.description?.trim() || `فاکتور روزانه (${vendorName})`,
+        occurredAt,
+        jalaliDate,
+        createdById: user.id,
+        createdAt: now
+      }).run()
+    }
   }
 
   await db.insert(auditLogs).values({
@@ -144,7 +212,7 @@ export default defineEventHandler(async (event) => {
     action: 'inventory_invoice',
     entity: 'inventory_movements',
     entityId: openAccountId,
-    details: `ثبت فاکتور چندقلمی از ${vendorName}: ${summaryNames}`,
+    details: `ثبت فاکتور از ${vendorName}: ${summaryNames} (جمع: ${invoiceTotal} ${currency})`,
     createdAt: now
   }).run()
 

@@ -109,6 +109,7 @@ async function initDb() {
       side TEXT NOT NULL,
       title TEXT NOT NULL,
       counterparty_name TEXT NOT NULL,
+      counterparty_phone TEXT,
       currency TEXT NOT NULL,
       total_amount INTEGER NOT NULL,
       paid_amount INTEGER NOT NULL DEFAULT 0,
@@ -179,6 +180,11 @@ async function initDb() {
   // Safe migration for existing databases
   try {
     await client.execute('ALTER TABLE open_accounts ADD COLUMN due_jalali_date TEXT')
+  } catch {
+    // Column already exists
+  }
+  try {
+    await client.execute('ALTER TABLE open_accounts ADD COLUMN counterparty_phone TEXT')
   } catch {
     // Column already exists
   }

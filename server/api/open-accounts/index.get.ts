@@ -33,6 +33,7 @@ export default defineEventHandler(async (event) => {
       side: openAccounts.side,
       title: openAccounts.title,
       counterpartyName: openAccounts.counterpartyName,
+      counterpartyPhone: openAccounts.counterpartyPhone,
       currency: openAccounts.currency,
       totalAmount: openAccounts.totalAmount,
       paidAmount: openAccounts.paidAmount,

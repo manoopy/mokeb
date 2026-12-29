@@ -72,6 +72,15 @@
             variant="ghost"
             @click="mobileMenuOpen = true"
           />
+          <UButton
+            v-if="route.path !== '/'"
+            icon="i-lucide-arrow-right"
+            color="neutral"
+            variant="soft"
+            size="sm"
+            label="برگشت"
+            @click="goBack"
+          />
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-xs text-slate-500 hidden sm:inline">مراسم فعال:</span>
             <USelect
@@ -226,6 +235,7 @@ const navItems = computed(() => [
   { label: 'داشبورد و موجودی کل', to: '/', icon: 'i-lucide-layout-dashboard' },
   { label: 'مراسم‌ها و سال‌های مالی', to: '/events', icon: 'i-lucide-calendar-days' },
   { label: 'حساب‌های ارزی (دلار/دینار/تومان)', to: '/currencies', icon: 'i-lucide-wallet' },
+  { label: 'فاکتور خرید و خرج روزانه', to: '/invoice', icon: 'i-lucide-file-spreadsheet' },
   { label: 'متبرعین و کمک‌های مردمی', to: '/donors', icon: 'i-lucide-heart-handshake' },
   { label: 'اقساط، قرض، طلب و فاکتور نسیه', to: '/open-accounts', icon: 'i-lucide-receipt-text' },
   { label: 'خرید روزانه و انبار کالا', to: '/inventory', icon: 'i-lucide-package' },
@@ -256,5 +266,14 @@ async function onSelectEvent(val: number) {
 
 function printPage() {
   if (typeof window !== 'undefined') window.print()
+}
+
+const router = useRouter()
+function goBack() {
+  if (typeof window !== 'undefined' && window.history.length > 1) {
+    router.back()
+  } else {
+    navigateTo('/')
+  }
 }
 </script>

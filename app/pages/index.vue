@@ -82,15 +82,15 @@
       </NuxtLink>
 
       <NuxtLink
-        to="/inventory"
+        to="/invoice"
         class="group flex items-center gap-3 p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-primary-400 transition-all shadow-xs"
       >
         <div class="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-          <UIcon name="i-lucide-package" class="w-5 h-5" />
+          <UIcon name="i-lucide-file-spreadsheet" class="w-5 h-5" />
         </div>
         <div class="min-w-0">
-          <div class="font-bold text-sm truncate">خرید و مصرف انبار</div>
-          <div class="text-[11px] text-slate-500 truncate">فاکتور روزانه و پخت</div>
+          <div class="font-bold text-sm truncate">فاکتور خرید و خرج روزانه</div>
+          <div class="text-[11px] text-slate-500 truncate">ثبت جدول فاکتور نقدی یا نسیه</div>
         </div>
       </NuxtLink>
     </div>

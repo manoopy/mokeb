@@ -18,11 +18,11 @@
         />
         <UButton
           v-if="!isEventLocked"
-          icon="i-lucide-file-plus-2"
+          to="/invoice"
+          icon="i-lucide-file-spreadsheet"
           color="primary"
           variant="soft"
-          label="فاکتور خرید چندقلمی"
-          @click="openInvoiceModal"
+          label="فاکتور خرید و خرج روزانه"
         />
         <UButton
           v-if="!isEventLocked"
