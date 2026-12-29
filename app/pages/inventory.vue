@@ -63,7 +63,7 @@
               color="error"
               icon="i-lucide-trash-2"
               title="حذف کالا"
-              @click="deleteItem(item)"
+              @click="askDeleteItem(item)"
             />
           </div>
         </div>
@@ -364,6 +364,24 @@
         </form>
       </template>
     </UModal>
+    <!-- Confirm Delete Item Modal -->
+    <UModal v-model:open="confirmDeleteItemOpen" title="تایید حذف کالا">
+      <template #body>
+        <div class="space-y-4 text-sm">
+          <UAlert
+            color="error"
+            variant="subtle"
+            icon="i-lucide-alert-triangle"
+            :title="`آیا از حذف کالای «${itemToDelete?.name}» مطمئن هستید؟`"
+            description="این کالا از لیست انبار حذف خواهد شد."
+          />
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="ghost" label="انصراف" @click="confirmDeleteItemOpen = false" />
+            <UButton color="error" :loading="deleting" label="بله، حذف شود" @click="confirmDeleteItem" />
+          </div>
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>
 
@@ -539,15 +557,27 @@ async function submitInvoice() {
   }
 }
 
-async function deleteItem(item: { id: number; name: string }) {
-  if (!confirm(`آیا از حذف کالای «${item.name}» مطمئن هستید؟`)) return
+const confirmDeleteItemOpen = ref(false)
+const itemToDelete = ref<{ id: number; name: string } | null>(null)
+
+function askDeleteItem(item: { id: number; name: string }) {
+  itemToDelete.value = item
+  confirmDeleteItemOpen.value = true
+}
+
+async function confirmDeleteItem() {
+  if (!itemToDelete.value) return
+  deleting.value = true
   try {
-    await $fetch(`/api/inventory/items/${item.id}`, { method: 'DELETE' })
+    await $fetch(`/api/inventory/items/${itemToDelete.value.id}`, { method: 'DELETE' })
     toast.add({ title: 'کالا حذف شد', color: 'success' })
+    confirmDeleteItemOpen.value = false
     await refreshItems()
   } catch (err: unknown) {
     const e = err as { data?: { statusMessage?: string } }
     toast.add({ title: e?.data?.statusMessage || 'خطا در حذف کالا', color: 'error' })
+  } finally {
+    deleting.value = false
   }
 }
 

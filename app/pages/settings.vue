@@ -315,6 +315,24 @@
         </form>
       </template>
     </UModal>
+    <!-- Confirm Restore Backup Modal -->
+    <UModal v-model:open="confirmRestoreOpen" title="تایید بازگردانی بکاپ">
+      <template #body>
+        <div class="space-y-4 text-sm">
+          <UAlert
+            color="warning"
+            variant="subtle"
+            icon="i-lucide-alert-triangle"
+            title="هشدار بازگردانی اطلاعات"
+            description="با بازگردانی فایل بکاپ، تمام اطلاعات فعلی سامانه جایگزین اطلاعات داخل فایل بکاپ می‌شود. آیا ادامه می‌دهید؟"
+          />
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="ghost" label="انصراف" @click="cancelRestore" />
+            <UButton color="warning" :loading="restoring" label="بله، بازگردانی شود" @click="confirmRestore" />
+          </div>
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>
 
@@ -484,30 +502,47 @@ function downloadBackup() {
 }
 
 const restoring = ref(false)
+const confirmRestoreOpen = ref(false)
+const pendingBackupPayload = ref<unknown>(null)
+
 async function onRestoreFile(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0]
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
   if (!file) return
-  if (!confirm('توجه: با بازگردانی بکاپ، تمام اطلاعات فعلی جایگزین اطلاعات فایل بکاپ می‌شود. ادامه می‌دهید؟')) {
-    ;(e.target as HTMLInputElement).value = ''
-    return
-  }
-  restoring.value = true
   try {
     const text = await file.text()
-    const payload = JSON.parse(text)
+    pendingBackupPayload.value = JSON.parse(text)
+    confirmRestoreOpen.value = true
+  } catch {
+    toast.add({ title: 'فایل بکاپ معتبر نیست', color: 'error' })
+  } finally {
+    input.value = ''
+  }
+}
+
+function cancelRestore() {
+  confirmRestoreOpen.value = false
+  pendingBackupPayload.value = null
+}
+
+async function confirmRestore() {
+  if (!pendingBackupPayload.value) return
+  restoring.value = true
+  try {
     await $fetch('/api/backup/restore', {
       method: 'POST',
-      body: payload
+      body: pendingBackupPayload.value
     })
     await refreshBootstrap()
     await refreshAudit()
+    confirmRestoreOpen.value = false
+    pendingBackupPayload.value = null
     toast.add({ title: 'اطلاعات با موفقیت از فایل بکاپ بازگردانی شد', color: 'success' })
   } catch (err: unknown) {
     const ex = err as { data?: { statusMessage?: string } }
     toast.add({ title: ex?.data?.statusMessage || 'خطا در بازگردانی فایل بکاپ', color: 'error' })
   } finally {
     restoring.value = false
-    ;(e.target as HTMLInputElement).value = ''
   }
 }
 </script>

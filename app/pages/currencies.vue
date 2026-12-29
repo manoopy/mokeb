@@ -178,7 +178,7 @@
                   color="error"
                   variant="ghost"
                   size="xs"
-                  @click="deleteTx(tx.id)"
+                  @click="askDeleteTx(tx)"
                 />
               </td>
             </tr>
@@ -314,6 +314,25 @@
         </form>
       </template>
     </UModal>
+
+    <!-- Confirm Delete Transaction Modal -->
+    <UModal v-model:open="confirmDeleteOpen" title="تایید حذف تراکنش">
+      <template #body>
+        <div class="space-y-4 text-sm">
+          <UAlert
+            color="error"
+            variant="subtle"
+            icon="i-lucide-alert-triangle"
+            title="آیا از حذف این تراکنش مطمئن هستید؟"
+            :description="txToDelete ? `${txToDelete.personName} — مبلغ ${formatMoney(txToDelete.amount, txToDelete.currency)} از صندوق حذف خواهد شد.` : ''"
+          />
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="ghost" label="انصراف" @click="confirmDeleteOpen = false" />
+            <UButton color="error" :loading="deleting" label="بله، حذف شود" @click="confirmDeleteTx" />
+          </div>
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>
 
@@ -432,15 +451,28 @@ async function submitTx() {
   }
 }
 
-async function deleteTx(id: number) {
-  if (!confirm('آیا از حذف این تراکنش مطمئن هستید؟')) return
+const confirmDeleteOpen = ref(false)
+const deleting = ref(false)
+const txToDelete = ref<{ id: number; personName: string; amount: number; currency: CurrencyCode } | null>(null)
+
+function askDeleteTx(tx: { id: number; personName: string; amount: number; currency: CurrencyCode }) {
+  txToDelete.value = tx
+  confirmDeleteOpen.value = true
+}
+
+async function confirmDeleteTx() {
+  if (!txToDelete.value) return
+  deleting.value = true
   try {
-    await $fetch(`/api/transactions/${id}`, { method: 'DELETE' })
+    await $fetch(`/api/transactions/${txToDelete.value.id}`, { method: 'DELETE' })
     toast.add({ title: 'تراکنش حذف شد', color: 'success' })
+    confirmDeleteOpen.value = false
     await refresh()
   } catch (err: unknown) {
     const e = err as { data?: { statusMessage?: string } }
     toast.add({ title: e?.data?.statusMessage || 'خطا در حذف', color: 'error' })
+  } finally {
+    deleting.value = false
   }
 }
 
