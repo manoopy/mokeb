@@ -45,6 +45,7 @@ export default defineEventHandler(async (event) => {
       personName: transactions.personName,
       donorId: transactions.donorId,
       openAccountId: transactions.openAccountId,
+      invoiceId: transactions.invoiceId,
       description: transactions.description,
       occurredAt: transactions.occurredAt,
       jalaliDate: transactions.jalaliDate,

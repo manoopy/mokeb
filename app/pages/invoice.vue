@@ -300,6 +300,15 @@
                     label="ویرایش"
                     @click="startEditInvoice(inv)"
                   />
+                  <UButton
+                    v-if="isAdmin && !isEventLocked"
+                    size="xs"
+                    variant="ghost"
+                    color="error"
+                    icon="i-lucide-trash-2"
+                    title="حذف کامل فاکتور"
+                    @click="askDeleteInvoice(inv)"
+                  />
                 </div>
               </td>
             </tr>
@@ -358,6 +367,24 @@
         </div>
       </template>
     </UModal>
+    <!-- Confirm Delete Invoice Modal -->
+    <UModal v-model:open="confirmDeleteOpen" title="تایید حذف کامل فاکتور">
+      <template #body>
+        <div class="space-y-4 text-sm">
+          <UAlert
+            color="error"
+            variant="subtle"
+            icon="i-lucide-alert-triangle"
+            :title="`آیا از حذف فاکتور شماره #${toPersianDigits(invoiceToDelete?.id ?? 0)} مطمئن هستید؟`"
+            description="با حذف این فاکتور، سند فاکتور، تراکنش مالی آن در صندوق، بدهی نسیه به فروشنده و ورود کالاهای آن به انبار همگی با هم حذف می‌شوند."
+          />
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="ghost" label="انصراف" @click="confirmDeleteOpen = false" />
+            <UButton color="error" :loading="deleting" label="بله، فاکتور حذف شود" @click="confirmDeleteInvoice" />
+          </div>
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>
 
@@ -365,7 +392,7 @@
 import { CURRENCY_META, formatMoney, getJalaliParts, parseJalaliDateTimeToMs, toPersianDigits, type CurrencyCode } from '~~/shared/utils/format'
 
 const toast = useToast()
-const { settings, activeEvent, activeEventId, isEventLocked } = useAppContext()
+const { settings, activeEvent, activeEventId, isAdmin, isEventLocked } = useAppContext()
 
 const { data: existingItems } = await useFetch('/api/inventory/items', {
   query: computed(() => ({ eventId: activeEventId.value }))
@@ -424,6 +451,34 @@ function startEditInvoice(inv: SavedInvoice) {
 
 function cancelEdit() {
   resetForm()
+}
+
+const confirmDeleteOpen = ref(false)
+const deleting = ref(false)
+const invoiceToDelete = ref<SavedInvoice | null>(null)
+
+function askDeleteInvoice(inv: SavedInvoice) {
+  invoiceToDelete.value = inv
+  confirmDeleteOpen.value = true
+}
+
+async function confirmDeleteInvoice() {
+  if (!invoiceToDelete.value) return
+  deleting.value = true
+  try {
+    await $fetch(`/api/inventory/invoices/${invoiceToDelete.value.id}`, { method: 'DELETE' })
+    toast.add({ title: `فاکتور #${toPersianDigits(invoiceToDelete.value.id)} به صورت کامل حذف شد`, color: 'success' })
+    confirmDeleteOpen.value = false
+    if (editingInvoiceId.value === invoiceToDelete.value.id) {
+      resetForm()
+    }
+    await refreshInvoices()
+  } catch (err: unknown) {
+    const e = err as { data?: { statusMessage?: string } }
+    toast.add({ title: e?.data?.statusMessage || 'خطا در حذف فاکتور', color: 'error' })
+  } finally {
+    deleting.value = false
+  }
 }
 
 interface InvoiceRow {

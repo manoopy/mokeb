@@ -153,6 +153,17 @@
               <td class="py-2.5 px-2 text-xs text-slate-500">{{ tx.description || '—' }}</td>
               <td v-if="isAdmin && !isEventLocked" class="py-2.5 px-2 no-print">
                 <UButton
+                  v-if="tx.invoiceId"
+                  to="/invoice"
+                  size="xs"
+                  variant="soft"
+                  color="neutral"
+                  icon="i-lucide-file-spreadsheet"
+                  :label="`فاکتور #${toPersianDigits(tx.invoiceId)}`"
+                  title="مدیریت از صفحه فاکتورها"
+                />
+                <UButton
+                  v-else
                   icon="i-lucide-trash-2"
                   color="error"
                   variant="ghost"

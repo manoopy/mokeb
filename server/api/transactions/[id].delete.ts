@@ -18,6 +18,13 @@ export default defineEventHandler(async (event) => {
 
   await assertEventMutable(tx.eventId, admin)
 
+  if (tx.invoiceId) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: `این تراکنش مربوط به فاکتور شماره #${tx.invoiceId} است. برای ویرایش یا حذف آن، از صفحه «فاکتور خرید و خرج روزانه» اقدام کنید.`
+    })
+  }
+
   // If linked to an open account, roll back paidAmount
   if (tx.openAccountId) {
     const oa = await db.select().from(openAccounts).where(eq(openAccounts.id, tx.openAccountId)).get()
