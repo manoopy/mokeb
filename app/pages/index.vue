@@ -1,27 +1,12 @@
 <template>
   <div class="space-y-6">
     <!-- Top Banner -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-start justify-between gap-3">
       <div>
         <h1 class="text-xl font-bold">داشبورد {{ activeEvent?.name || 'موکب' }}</h1>
         <p class="text-sm text-slate-500 mt-0.5">خلاصه موجودی سه‌ارزی، طلب و بدهی‌ها و موجودی انبار</p>
       </div>
-      <div class="flex flex-wrap gap-2 no-print">
-        <PageHelp hash="events" />
-        <UButton
-          to="/currencies"
-          icon="i-lucide-plus-circle"
-          color="primary"
-          label="ثبت دریافت / خرج ارزی"
-        />
-        <UButton
-          to="/inventory"
-          icon="i-lucide-shopping-basket"
-          color="neutral"
-          variant="outline"
-          label="خرید روزانه / انبار"
-        />
-      </div>
+      <PageHelp hash="events" />
     </div>
 
     <!-- Backup Reminder Alert (Admin Only) -->
