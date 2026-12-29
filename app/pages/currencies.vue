@@ -2,11 +2,13 @@
   <div class="space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-xl font-bold">حساب‌های ارزی (دلار، دینار، تومان)</h1>
+        <div class="flex items-center gap-2">
+          <h1 class="text-xl font-bold">حساب‌های ارزی (دلار، دینار، تومان)</h1>
+          <PageHelp hash="currencies" />
+        </div>
         <p class="text-sm text-slate-500 mt-0.5">ثبت و گزارش‌گیری مجزا برای هر ارز با تاریخ، روز و ساعت دقیق</p>
       </div>
       <div class="flex flex-wrap gap-2 no-print">
-        <PageHelp hash="currencies" />
         <UButton
           icon="i-lucide-download"
           color="neutral"
@@ -106,8 +108,8 @@
         </div>
       </template>
       <div class="overflow-x-auto">
-        <table class="w-full text-sm text-right">
-          <thead class="border-b border-slate-200 dark:border-slate-800 text-slate-500 text-xs">
+        <table class="w-full min-w-[720px] text-sm text-right">
+          <thead class="border-b border-slate-200 dark:border-slate-800 text-slate-500 text-xs whitespace-nowrap">
             <tr>
               <th class="py-2.5 px-2">تاریخ، روز و ساعت</th>
               <th class="py-2.5 px-2">ارز</th>

@@ -2,7 +2,10 @@
   <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3 no-print">
       <div>
-        <h1 class="text-xl font-bold">گزارش جامع پایان مراسم</h1>
+        <div class="flex items-center gap-2">
+          <h1 class="text-xl font-bold">گزارش جامع پایان مراسم</h1>
+          <PageHelp hash="report" />
+        </div>
         <p class="text-sm text-slate-500 mt-0.5">خلاصه کامل دخل و خرج، تبرعات، طلب و بدهی‌ها و موجودی انبار آماده چاپ</p>
       </div>
       <div class="flex gap-2">

@@ -3,11 +3,11 @@
     <UButton
       :to="hash ? `/guide#${hash}` : '/guide'"
       icon="i-lucide-help-circle"
-      color="neutral"
-      variant="ghost"
-      size="sm"
+      color="info"
+      variant="soft"
+      size="xs"
       aria-label="راهنمای این بخش"
-      class="no-print shrink-0"
+      class="no-print shrink-0 rounded-full"
     />
   </UTooltip>
 </template>

@@ -2,7 +2,10 @@
   <div class="space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3 no-print">
       <div>
-        <h1 class="text-xl font-bold">فاکتور خرید و خرج روزانه (سبک اکسل)</h1>
+        <div class="flex items-center gap-2">
+          <h1 class="text-xl font-bold">فاکتور خرید و خرج روزانه (سبک اکسل)</h1>
+          <PageHelp hash="inventory" />
+        </div>
         <p class="text-sm text-slate-500 mt-0.5">
           ثبت فاکتور چندقلمی کالا یا هزینه‌های متفرقه (مثل کرایه، لیوان، شارژ) به صورت نقدی یا قرض/نسیه
         </p>
@@ -49,7 +52,7 @@
 
       <!-- Excel-like Table -->
       <div class="overflow-x-auto">
-        <table class="w-full text-sm border-collapse border border-slate-300 dark:border-slate-700">
+        <table class="w-full min-w-[680px] text-sm border-collapse border border-slate-300 dark:border-slate-700">
           <thead>
             <tr class="bg-amber-100 dark:bg-amber-950/70 text-slate-900 dark:text-amber-100 text-xs sm:text-sm font-bold">
               <th class="border border-slate-300 dark:border-slate-700 py-2.5 px-2 w-12 text-center">ردیف</th>
@@ -261,8 +264,8 @@
         هنوز فاکتوری در این مراسم ثبت نشده است.
       </div>
       <div v-else class="overflow-x-auto">
-        <table class="w-full text-sm text-right">
-          <thead class="border-b border-slate-200 dark:border-slate-800 text-slate-500 text-xs">
+        <table class="w-full min-w-[680px] text-sm text-right">
+          <thead class="border-b border-slate-200 dark:border-slate-800 text-slate-500 text-xs whitespace-nowrap">
             <tr>
               <th class="py-2.5 px-2">شماره</th>
               <th class="py-2.5 px-2">تاریخ</th>

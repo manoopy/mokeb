@@ -78,59 +78,24 @@
     <div class="flex-1 flex flex-col min-w-0">
       <!-- Top Header -->
       <header
-        class="no-print sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+        class="no-print sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between gap-3"
       >
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-2 min-w-0">
           <UButton
-            class="lg:hidden"
+            class="lg:hidden shrink-0"
             icon="i-lucide-menu"
             color="neutral"
             variant="ghost"
             @click="mobileMenuOpen = true"
           />
-          <UButton
-            v-if="route.path !== '/'"
-            icon="i-lucide-arrow-right"
-            color="neutral"
-            variant="soft"
-            size="sm"
-            label="برگشت"
-            @click="goBack"
-          />
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-xs text-slate-500 hidden sm:inline"
-              >مراسم فعال:</span
-            >
-            <USelect
-              v-if="eventOptions.length > 0"
-              :model-value="activeEventId"
-              :items="eventOptions"
-              value-key="value"
-              label-key="label"
-              class="w-52 sm:w-60"
-              size="sm"
-              @update:model-value="onSelectEvent"
-            />
-            <UBadge
-              v-if="isEventLocked"
-              color="error"
-              variant="subtle"
-              icon="i-lucide-lock"
-            >
-              قفل‌شده (بسته)
-            </UBadge>
-            <UBadge
-              v-else
-              color="success"
-              variant="subtle"
-              icon="i-lucide-unlock"
-            >
-              باز
-            </UBadge>
+          <div v-if="activeEvent" class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 truncate">
+            <UIcon :name="isEventLocked ? 'i-lucide-lock' : 'i-lucide-calendar'" class="w-4 h-4 shrink-0" :class="isEventLocked ? 'text-rose-500' : 'text-primary-500'" />
+            <span class="font-medium text-slate-700 dark:text-slate-200 truncate">{{ activeEvent.name }}</span>
+            <span class="hidden sm:inline">({{ activeEvent.year }})</span>
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
           <ThemePopover />
         </div>
       </header>
@@ -159,23 +124,54 @@
       <main
         class="flex-1 p-4 sm:p-6 pb-24 lg:pb-6 max-w-7xl w-full mx-auto relative"
       >
-        <div
-          v-if="isNavigating"
-          class="fixed inset-0 z-30 bg-slate-900/10 dark:bg-slate-950/30 backdrop-blur-[1px] flex items-center justify-center pointer-events-none"
-        >
+        <Transition name="fade">
           <div
-            class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-5 py-3 shadow-lg flex items-center gap-3 text-sm font-medium"
+            v-if="isNavigating"
+            class="fixed inset-0 z-40 bg-slate-50/75 dark:bg-slate-950/75 backdrop-blur-sm flex items-center justify-center pointer-events-none"
           >
-            <UIcon
-              name="i-lucide-loader-2"
-              class="w-5 h-5 text-primary-600 animate-spin"
-            />
-            <span>در حال بارگذاری صفحه...</span>
+            <div class="flex flex-col items-center gap-4">
+              <div class="relative w-16 h-16 flex items-center justify-center">
+                <span class="absolute inset-0 rounded-full border-2 border-primary-500/20" />
+                <span class="absolute inset-0 rounded-full border-2 border-transparent border-t-primary-500 border-l-primary-500 animate-spin" />
+                <img
+                  v-if="settings?.logoDataUrl"
+                  :src="settings.logoDataUrl"
+                  alt=""
+                  class="w-10 h-10 rounded-full object-cover shadow-sm"
+                >
+                <div
+                  v-else
+                  class="w-10 h-10 rounded-full bg-primary-600 text-white flex items-center justify-center font-bold text-base shadow-sm"
+                >
+                  م
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <span>در حال آماده‌سازی</span>
+                <span class="flex gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-primary-500 animate-bounce [animation-delay:-0.3s]" />
+                  <span class="w-1.5 h-1.5 rounded-full bg-primary-500 animate-bounce [animation-delay:-0.15s]" />
+                  <span class="w-1.5 h-1.5 rounded-full bg-primary-500 animate-bounce" />
+                </span>
+              </div>
+            </div>
           </div>
-        </div>
+        </Transition>
         <slot />
       </main>
     </div>
+
+    <!-- Mobile Floating Back Button (only on subpages) -->
+    <UButton
+      v-if="route.path !== '/'"
+      icon="i-lucide-arrow-right"
+      color="neutral"
+      variant="solid"
+      size="sm"
+      label="برگشت"
+      class="no-print lg:hidden fixed bottom-16 left-4 z-30 shadow-lg rounded-full"
+      @click="goBack"
+    />
 
     <!-- Mobile Bottom Navigation Bar -->
     <nav
@@ -241,14 +237,10 @@ const route = useRoute();
 const {
   user,
   settings,
-  events,
   activeEvent,
-  activeEventId,
   isAdmin,
   isEventLocked,
-  switchEvent,
   logout,
-  refreshBootstrap,
 } = useAppContext();
 
 const mobileMenuOpen = ref(false);
@@ -318,18 +310,6 @@ const mobileBottomNav = [
   { label: "اقساط/قرض", to: "/open-accounts", icon: "i-lucide-receipt-text" },
   { label: "انبار", to: "/inventory", icon: "i-lucide-package" },
 ];
-
-const eventOptions = computed(() =>
-  events.value.map((e) => ({
-    label: `${e.name} (سال ${e.year})${e.isLocked ? " 🔒" : ""}`,
-    value: e.id,
-  })),
-);
-
-async function onSelectEvent(val: number) {
-  await switchEvent(Number(val));
-  await refreshBootstrap();
-}
 
 const router = useRouter();
 function goBack() {

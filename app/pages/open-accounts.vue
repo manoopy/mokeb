@@ -2,13 +2,15 @@
   <div class="space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-xl font-bold">اقساط، قرض، طلب و فاکتورهای نسیه</h1>
+        <div class="flex items-center gap-2">
+          <h1 class="text-xl font-bold">اقساط، قرض، طلب و فاکتورهای نسیه</h1>
+          <PageHelp hash="open-accounts" />
+        </div>
         <p class="text-sm text-slate-500 mt-0.5">
           مدیریت خرید/فروش قسطی وسایل (یخچال، اجاق)، قرض بین موکب‌ها و فاکتورهای پرداخت‌نشده
         </p>
       </div>
       <div class="flex flex-wrap gap-2 no-print">
-        <PageHelp hash="open-accounts" />
         <UButton
           v-if="!isEventLocked"
           icon="i-lucide-plus"
@@ -49,8 +51,8 @@
           </div>
         </template>
         <div class="overflow-x-auto">
-          <table class="w-full text-sm text-right">
-            <thead class="border-b border-slate-200 dark:border-slate-800 text-slate-500 text-xs">
+          <table class="w-full min-w-[680px] text-sm text-right">
+            <thead class="border-b border-slate-200 dark:border-slate-800 text-slate-500 text-xs whitespace-nowrap">
               <tr>
                 <th class="py-2.5 px-2">نام مغازه / فروشنده</th>
                 <th class="py-2.5 px-2">شماره تماس</th>

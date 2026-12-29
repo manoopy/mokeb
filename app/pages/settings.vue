@@ -1,16 +1,16 @@
 <template>
   <div class="space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
+    <div>
+      <div class="flex items-center gap-2">
         <h1 class="text-xl font-bold">
           تنظیمات موکب، مراسم‌ها، کاربران و پشتیبان‌گیری
         </h1>
-        <p class="text-sm text-slate-500 mt-0.5">
-          مدیریت نام و لوگوی موکب، تم ظاهری، باز کردن مراسم سال جدید و قفل کردن
-          حساب‌های گذشته
-        </p>
+        <PageHelp hash="settings" />
       </div>
-      <PageHelp hash="settings" />
+      <p class="text-sm text-slate-500 mt-0.5">
+        مدیریت نام و لوگوی موکب، تم ظاهری، باز کردن مراسم سال جدید و قفل کردن
+        حساب‌های گذشته
+      </p>
     </div>
 
     <!-- Theme & Appearance Config (Available to all users) -->

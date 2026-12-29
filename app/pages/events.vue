@@ -2,13 +2,15 @@
   <div class="space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-xl font-bold">مراسم‌ها و سال‌های مالی</h1>
+        <div class="flex items-center gap-2">
+          <h1 class="text-xl font-bold">مراسم‌ها و سال‌های مالی</h1>
+          <PageHelp hash="events" />
+        </div>
         <p class="text-sm text-slate-500 mt-0.5">
           تعریف، ویرایش، انتخاب مراسم فعال و قفل کردن دوره‌های گذشته (اربعین، عید غدیر، وفات و...)
         </p>
       </div>
       <div class="flex flex-wrap gap-2 no-print">
-        <PageHelp hash="events" />
         <UButton
           v-if="isAdmin"
           icon="i-lucide-plus"
@@ -44,65 +46,85 @@
       </div>
     </UCard>
 
-    <!-- Events List -->
-    <div v-if="!filteredEvents.length" class="text-center py-10 text-slate-500 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
-      مراسمی یافت نشد.
-    </div>
-
-    <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <UCard
-        v-for="ev in filteredEvents"
-        :key="ev.id"
-        class="border-r-4"
-        :class="ev.id === activeEventId ? 'border-r-primary-500' : (ev.isLocked ? 'border-r-rose-400' : 'border-r-slate-300 dark:border-r-slate-700')"
+    <!-- Events Table (Nuxt UI UTable) -->
+    <UCard>
+      <UTable
+        :data="filteredEvents"
+        :columns="eventColumns"
+        empty="مراسمی یافت نشد."
+        :ui="{ root: 'overflow-x-auto', base: 'min-w-[640px] w-full', th: 'whitespace-nowrap', td: 'whitespace-nowrap' }"
+        class="w-full"
       >
-        <div class="flex items-start justify-between gap-2 mb-2">
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="font-bold text-base">{{ ev.name }}</h3>
-              <UBadge color="neutral" variant="subtle" size="xs">سال {{ ev.year }}</UBadge>
-              <UBadge v-if="ev.id === activeEventId" color="primary" variant="solid" size="xs">فعال</UBadge>
-              <UBadge :color="ev.isLocked ? 'error' : 'success'" variant="subtle" size="xs">
-                {{ ev.isLocked ? 'قفل‌شده' : 'باز' }}
-              </UBadge>
-            </div>
-            <p v-if="ev.description" class="text-xs text-slate-500 mt-1.5">{{ ev.description }}</p>
+        <template #name-cell="{ row }">
+          <div class="flex items-center gap-2 font-bold">
+            <span>{{ row.original.name }}</span>
+            <UBadge v-if="row.original.id === activeEventId" color="primary" variant="solid">فعال</UBadge>
           </div>
-        </div>
+        </template>
 
-        <div class="flex flex-wrap items-center gap-2 pt-3 mt-3 border-t border-slate-100 dark:border-slate-800 no-print">
-          <UButton
-            v-if="ev.id !== activeEventId"
-            size="xs"
-            variant="soft"
-            color="primary"
-            icon="i-lucide-check-circle"
-            label="انتخاب به‌عنوان فعال"
-            :loading="busyEventId === ev.id"
-            @click="activateEvent(ev.id)"
-          />
-          <UButton
-            v-if="isAdmin"
-            size="xs"
-            variant="outline"
-            color="neutral"
-            icon="i-lucide-pencil"
-            label="ویرایش"
-            @click="openEditModal(ev)"
-          />
-          <UButton
-            v-if="isAdmin"
-            size="xs"
-            variant="outline"
-            :color="ev.isLocked ? 'success' : 'error'"
-            :icon="ev.isLocked ? 'i-lucide-unlock' : 'i-lucide-lock'"
-            :label="ev.isLocked ? 'باز کردن قفل' : 'قفل کردن'"
-            :loading="busyEventId === ev.id"
-            @click="toggleLock(ev)"
-          />
-        </div>
-      </UCard>
-    </div>
+        <template #year-cell="{ row }">
+          <span class="tabular-nums">{{ row.original.year }}</span>
+        </template>
+
+        <template #status-cell="{ row }">
+          <UBadge :color="row.original.isLocked ? 'error' : 'success'" variant="subtle">
+            {{ row.original.isLocked ? 'قفل‌شده' : 'باز' }}
+          </UBadge>
+        </template>
+
+        <template #description-cell="{ row }">
+          <span class="text-xs text-slate-500 max-w-xs truncate block">{{ row.original.description || '—' }}</span>
+        </template>
+
+        <template #actions-cell="{ row }">
+          <div class="flex items-center gap-1 no-print">
+            <UTooltip v-if="row.original.id !== activeEventId" text="انتخاب به‌عنوان فعال">
+              <UButton
+                size="xs"
+                variant="soft"
+                color="primary"
+                icon="i-lucide-check-circle"
+                aria-label="انتخاب به‌عنوان فعال"
+                :loading="busyEventId === row.original.id"
+                @click="askConfirm('activate', row.original)"
+              />
+            </UTooltip>
+            <UTooltip v-if="isAdmin" :text="row.original.isLocked ? 'باز کردن قفل' : 'قفل کردن مراسم'">
+              <UButton
+                size="xs"
+                variant="ghost"
+                :color="row.original.isLocked ? 'success' : 'warning'"
+                :icon="row.original.isLocked ? 'i-lucide-unlock' : 'i-lucide-lock'"
+                :aria-label="row.original.isLocked ? 'باز کردن قفل' : 'قفل کردن مراسم'"
+                :loading="busyEventId === row.original.id"
+                @click="askConfirm('toggleLock', row.original)"
+              />
+            </UTooltip>
+            <UTooltip v-if="isAdmin" text="ویرایش مراسم">
+              <UButton
+                size="xs"
+                variant="ghost"
+                color="neutral"
+                icon="i-lucide-pencil"
+                aria-label="ویرایش مراسم"
+                @click="openEditModal(row.original)"
+              />
+            </UTooltip>
+            <UTooltip v-if="isAdmin" text="حذف مراسم">
+              <UButton
+                size="xs"
+                variant="ghost"
+                color="error"
+                icon="i-lucide-trash-2"
+                aria-label="حذف مراسم"
+                :loading="busyEventId === row.original.id"
+                @click="askConfirm('delete', row.original)"
+              />
+            </UTooltip>
+          </div>
+        </template>
+      </UTable>
+    </UCard>
 
     <!-- Create Event Modal -->
     <UModal v-model:open="createModalOpen" title="ایجاد مراسم / سال جدید">
@@ -157,15 +179,48 @@
         </form>
       </template>
     </UModal>
+
+    <!-- Confirm Action Modal (Activate / Lock-Unlock / Delete) -->
+    <UModal v-model:open="confirmOpen" :title="confirmTitle">
+      <template #body>
+        <div class="space-y-4 text-sm">
+          <UAlert
+            :color="confirmAction === 'delete' ? 'error' : (confirmAction === 'toggleLock' ? 'warning' : 'primary')"
+            variant="subtle"
+            :icon="confirmAction === 'delete' ? 'i-lucide-alert-triangle' : 'i-lucide-help-circle'"
+            :title="confirmHeading"
+            :description="confirmDescription"
+          />
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="ghost" label="انصراف" @click="confirmOpen = false" />
+            <UButton
+              :color="confirmAction === 'delete' ? 'error' : (confirmAction === 'toggleLock' ? 'warning' : 'primary')"
+              :loading="busyEventId !== null"
+              :label="confirmButtonLabel"
+              @click="executeConfirmedAction"
+            />
+          </div>
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>
 
 <script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
 import type { MokebEvent } from '~/composables/useAppContext'
 import { toPersianDigits } from '~~/shared/utils/format'
 
 const toast = useToast()
 const { events, activeEventId, isAdmin, refreshBootstrap, switchEvent } = useAppContext()
+
+const eventColumns: TableColumn<MokebEvent>[] = [
+  { id: 'name', accessorKey: 'name', header: 'نام مراسم' },
+  { id: 'year', accessorKey: 'year', header: 'سال' },
+  { id: 'status', header: 'وضعیت' },
+  { id: 'description', accessorKey: 'description', header: 'توضیحات' },
+  { id: 'actions', header: 'عملیات' }
+]
 
 const search = ref('')
 const lockFilter = ref<'all' | 'open' | 'locked'>('all')
@@ -184,27 +239,76 @@ const filteredEvents = computed(() => {
 })
 
 const busyEventId = ref<number | null>(null)
+const confirmOpen = ref(false)
+const confirmAction = ref<'activate' | 'toggleLock' | 'delete'>('activate')
+const confirmTarget = ref<MokebEvent | null>(null)
 
-async function activateEvent(id: number) {
-  busyEventId.value = id
-  try {
-    await switchEvent(id)
-    await refreshBootstrap()
-    toast.add({ title: 'مراسم فعال تغییر کرد', color: 'success' })
-  } finally {
-    busyEventId.value = null
+const confirmTitle = computed(() => {
+  if (confirmAction.value === 'delete') return 'تایید حذف مراسم'
+  if (confirmAction.value === 'toggleLock') return confirmTarget.value?.isLocked ? 'تایید باز کردن قفل' : 'تایید قفل کردن مراسم'
+  return 'تایید تغییر مراسم فعال'
+})
+
+const confirmHeading = computed(() => {
+  const name = confirmTarget.value?.name || ''
+  if (confirmAction.value === 'delete') return `آیا از حذف کامل مراسم «${name}» مطمئن هستید؟`
+  if (confirmAction.value === 'toggleLock') {
+    return confirmTarget.value?.isLocked
+      ? `آیا قفل مراسم «${name}» باز شود؟`
+      : `آیا مراسم «${name}» قفل شود؟`
   }
+  return `آیا مراسم «${name}» به‌عنوان مراسم فعال انتخاب شود؟`
+})
+
+const confirmDescription = computed(() => {
+  if (confirmAction.value === 'delete') {
+    return 'تمام تراکنش‌ها، فاکتورها، پرونده‌های قرض/اقساط و گردش انبار مربوط به این مراسم به‌طور کامل حذف می‌شوند.'
+  }
+  if (confirmAction.value === 'toggleLock') {
+    return confirmTarget.value?.isLocked
+      ? 'پس از باز شدن قفل، امکان ثبت و ویرایش اطلاعات در این مراسم مجدداً فعال می‌شود.'
+      : 'پس از قفل شدن، امکان تغییر یا ثبت اطلاعات جدید در این مراسم بسته می‌شود.'
+  }
+  return 'از این لحظه تمام صفحات داشبورد، ارزها، انبار و گزارش‌ها اطلاعات این مراسم را نمایش می‌دهند.'
+})
+
+const confirmButtonLabel = computed(() => {
+  if (confirmAction.value === 'delete') return 'بله، حذف شود'
+  if (confirmAction.value === 'toggleLock') return confirmTarget.value?.isLocked ? 'بله، باز شود' : 'بله، قفل شود'
+  return 'بله، فعال شود'
+})
+
+function askConfirm(action: 'activate' | 'toggleLock' | 'delete', ev: MokebEvent) {
+  confirmAction.value = action
+  confirmTarget.value = ev
+  confirmOpen.value = true
 }
 
-async function toggleLock(ev: MokebEvent) {
+async function executeConfirmedAction() {
+  const ev = confirmTarget.value
+  if (!ev) return
   busyEventId.value = ev.id
   try {
-    await $fetch(`/api/events/${ev.id}`, {
-      method: 'PATCH',
-      body: { isLocked: !ev.isLocked }
-    })
-    await refreshBootstrap()
-    toast.add({ title: ev.isLocked ? 'قفل مراسم باز شد' : 'مراسم قفل شد', color: 'success' })
+    if (confirmAction.value === 'activate') {
+      await switchEvent(ev.id)
+      await refreshBootstrap()
+      toast.add({ title: 'مراسم فعال تغییر کرد', color: 'success' })
+    } else if (confirmAction.value === 'toggleLock') {
+      await $fetch(`/api/events/${ev.id}`, {
+        method: 'PATCH',
+        body: { isLocked: !ev.isLocked }
+      })
+      await refreshBootstrap()
+      toast.add({ title: ev.isLocked ? 'قفل مراسم باز شد' : 'مراسم قفل شد', color: 'success' })
+    } else if (confirmAction.value === 'delete') {
+      await $fetch(`/api/events/${ev.id}`, { method: 'DELETE' })
+      await refreshBootstrap()
+      toast.add({ title: `مراسم «${ev.name}» حذف شد`, color: 'success' })
+    }
+    confirmOpen.value = false
+  } catch (err: unknown) {
+    const e = err as { data?: { statusMessage?: string } }
+    toast.add({ title: e?.data?.statusMessage || 'خطا در انجام عملیات', color: 'error' })
   } finally {
     busyEventId.value = null
   }

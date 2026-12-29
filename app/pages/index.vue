@@ -1,12 +1,12 @@
 <template>
   <div class="space-y-6">
     <!-- Top Banner -->
-    <div class="flex items-start justify-between gap-3">
-      <div>
+    <div>
+      <div class="flex items-center gap-2">
         <h1 class="text-xl font-bold">داشبورد {{ activeEvent?.name || 'موکب' }}</h1>
-        <p class="text-sm text-slate-500 mt-0.5">خلاصه موجودی سه‌ارزی، طلب و بدهی‌ها و موجودی انبار</p>
+        <PageHelp hash="events" />
       </div>
-      <PageHelp hash="events" />
+      <p class="text-sm text-slate-500 mt-0.5">خلاصه موجودی سه‌ارزی، طلب و بدهی‌ها و موجودی انبار</p>
     </div>
 
     <!-- Backup Reminder Alert (Admin Only) -->
@@ -99,7 +99,7 @@
             </span>
           </div>
           <div class="pt-1">
-            <UButton to="/open-accounts" size="xs" variant="link" color="warning" label="مشاهده و تسویه در اقساط و قرض‌ها" />
+            <UButton to="/open-accounts" size="xs" variant="link" color="warning" label="مشاهده و تسویه در اقساط و قرض‌ها" trailing-icon="i-lucide-arrow-left" />
           </div>
         </div>
       </template>
