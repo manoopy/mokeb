@@ -141,15 +141,6 @@
           >
             در حال بارگذاری...
           </UBadge>
-          
-          <UButton
-            icon="i-lucide-printer"
-            color="neutral"
-            variant="outline"
-            size="sm"
-            label="چاپ"
-            @click="printPage"
-          />
 
           <ThemePopover />
         </div>
@@ -349,10 +340,6 @@ const eventOptions = computed(() =>
 async function onSelectEvent(val: number) {
   await switchEvent(Number(val));
   await refreshBootstrap();
-}
-
-function printPage() {
-  if (typeof window !== "undefined") window.print();
 }
 
 const router = useRouter();
